@@ -46,7 +46,7 @@ functions next to the existing ones (`coerceTimeline`, `coerceTeamStats`) and ty
   boundary; nothing downstream may read it.**
 - `coerceShots` → `{ x, y, xg, minute, player, team, result }`, x/y clamped to 0–1, xg ≥ 0.
 Golden sample: the TOT–NEW fixture payload already saved at
-docs/design/throwaway/match-blocks-sample-data.json — unit-test the coercers against it.
+tests/fixtures/match-blocks/sample-data.json — unit-test the coercers against it.
 
 ### 3. Derived stats (new lib/match-blocks.ts, pure + tested)
 - `playerXg(shots)` — per-player xG by summing that player's shots (Wissa 0.115+0.507=0.62 in

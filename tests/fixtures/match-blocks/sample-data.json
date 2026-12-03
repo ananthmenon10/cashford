@@ -1,0 +1,878 @@
+{
+ "shots": [
+  {
+   "x": 0.8490000152587891,
+   "y": 0.6659999847412109,
+   "xg": 0.047795552760362625,
+   "team": "home",
+   "minute": 14,
+   "player": "Mathys Tel",
+   "result": "saved"
+  },
+  {
+   "x": 0.8669999694824219,
+   "y": 0.629000015258789,
+   "xg": 0.06144574284553528,
+   "team": "home",
+   "minute": 16,
+   "player": "Sandro Tonali",
+   "result": "off_target"
+  },
+  {
+   "x": 0.9009999847412109,
+   "y": 0.4909999847412109,
+   "xg": 0.12865348160266876,
+   "team": "home",
+   "minute": 16,
+   "player": "Pedro Porro",
+   "result": "blocked"
+  },
+  {
+   "x": 0.799000015258789,
+   "y": 0.62,
+   "xg": 0.02328951470553875,
+   "team": "home",
+   "minute": 21,
+   "player": "Pedro Porro",
+   "result": "off_target"
+  },
+  {
+   "x": 0.9669999694824218,
+   "y": 0.6619999694824219,
+   "xg": 0.03534025698900223,
+   "team": "home",
+   "minute": 32,
+   "player": "Omar Marmoush",
+   "result": "off_target"
+  },
+  {
+   "x": 0.9569999694824218,
+   "y": 0.6809999847412109,
+   "xg": 0.0637315958738327,
+   "team": "home",
+   "minute": 35,
+   "player": "Andrew Robertson",
+   "result": "saved"
+  },
+  {
+   "x": 0.9590000152587891,
+   "y": 0.4259999847412109,
+   "xg": 0.29792776703834534,
+   "team": "home",
+   "minute": 36,
+   "player": "Jan Paul van Hecke",
+   "result": "saved"
+  },
+  {
+   "x": 0.8540000152587891,
+   "y": 0.28200000762939453,
+   "xg": 0.033269088715314865,
+   "team": "home",
+   "minute": 43,
+   "player": "Pedro Porro",
+   "result": "blocked"
+  },
+  {
+   "x": 0.8209999847412109,
+   "y": 0.61,
+   "xg": 0.04891218617558479,
+   "team": "home",
+   "minute": 49,
+   "player": "Mathys Tel",
+   "result": "blocked"
+  },
+  {
+   "x": 0.67,
+   "y": 0.4809999847412109,
+   "xg": 0.010825684294104576,
+   "team": "home",
+   "minute": 59,
+   "player": "Omar Marmoush",
+   "result": "off_target"
+  },
+  {
+   "x": 0.7630000305175781,
+   "y": 0.54,
+   "xg": 0.07467681914567947,
+   "team": "home",
+   "minute": 66,
+   "player": "Mathys Tel",
+   "result": "off_target"
+  },
+  {
+   "x": 0.7930000305175782,
+   "y": 0.31,
+   "xg": 0.021364135667681694,
+   "team": "home",
+   "minute": 69,
+   "player": "Pedro Porro",
+   "result": "off_target"
+  },
+  {
+   "x": 0.7619999694824219,
+   "y": 0.46700000762939453,
+   "xg": 0.01884469948709011,
+   "team": "home",
+   "minute": 70,
+   "player": "Mateus Fernandes",
+   "result": "off_target"
+  },
+  {
+   "x": 0.815,
+   "y": 0.7709999847412109,
+   "xg": 0.0171677116304636,
+   "team": "home",
+   "minute": 84,
+   "player": "Mikey Moore",
+   "result": "off_target"
+  },
+  {
+   "x": 0.9069999694824219,
+   "y": 0.5990000152587891,
+   "xg": 0.06288118660449982,
+   "team": "home",
+   "minute": 86,
+   "player": "Omar Marmoush",
+   "result": "saved"
+  },
+  {
+   "x": 0.8780000305175781,
+   "y": 0.31,
+   "xg": 0.054617989808321,
+   "team": "home",
+   "minute": 87,
+   "player": "Mohammed Kudus",
+   "result": "blocked"
+  },
+  {
+   "x": 0.91,
+   "y": 0.529000015258789,
+   "xg": 0.1275281012058258,
+   "team": "home",
+   "minute": 91,
+   "player": "Dominic Solanke",
+   "result": "blocked"
+  },
+  {
+   "x": 0.9480000305175781,
+   "y": 0.325,
+   "xg": 0.06358007341623306,
+   "team": "away",
+   "minute": 0,
+   "player": "Anthony Elanga",
+   "result": "off_target"
+  },
+  {
+   "x": 0.8109999847412109,
+   "y": 0.5220000076293946,
+   "xg": 0.055010974407196045,
+   "team": "away",
+   "minute": 8,
+   "player": "Harvey Barnes",
+   "result": "off_target"
+  },
+  {
+   "x": 0.799000015258789,
+   "y": 0.5840000152587891,
+   "xg": 0.04030807316303253,
+   "team": "away",
+   "minute": 23,
+   "player": "Joe Willock",
+   "result": "off_target"
+  },
+  {
+   "x": 0.9569999694824218,
+   "y": 0.6930000305175781,
+   "xg": 0.05648835003376007,
+   "team": "away",
+   "minute": 32,
+   "player": "Joe Willock",
+   "result": "off_target"
+  },
+  {
+   "x": 0.9590000152587891,
+   "y": 0.435,
+   "xg": 0.1150919497013092,
+   "team": "away",
+   "minute": 33,
+   "player": "Yoane Wissa",
+   "result": "off_target"
+  },
+  {
+   "x": 0.845999984741211,
+   "y": 0.6379999923706055,
+   "xg": 0.05639347434043884,
+   "team": "away",
+   "minute": 48,
+   "player": "Lewis Hall",
+   "result": "off_target"
+  },
+  {
+   "x": 0.7080000305175781,
+   "y": 0.6,
+   "xg": 0.014679277315735817,
+   "team": "away",
+   "minute": 54,
+   "player": "Sven Botman",
+   "result": "blocked"
+  },
+  {
+   "x": 0.74,
+   "y": 0.24899999618530275,
+   "xg": 0.013619194738566875,
+   "team": "away",
+   "minute": 60,
+   "player": "Joe Willock",
+   "result": "off_target"
+  },
+  {
+   "x": 0.8730000305175781,
+   "y": 0.43099998474121093,
+   "xg": 0.07757652550935745,
+   "team": "away",
+   "minute": 61,
+   "player": "Anthony Elanga",
+   "result": "goal"
+  },
+  {
+   "x": 0.91,
+   "y": 0.6220000076293946,
+   "xg": 0.018908239901065826,
+   "team": "away",
+   "minute": 71,
+   "player": "Nick Woltemade",
+   "result": "blocked"
+  },
+  {
+   "x": 0.975,
+   "y": 0.5729999923706055,
+   "xg": 0.5074549913406372,
+   "team": "away",
+   "minute": 71,
+   "player": "Yoane Wissa",
+   "result": "goal"
+  }
+ ],
+ "lineups": {
+  "away": {
+   "players": [
+    {
+     "name": "Luk\u00e1s Horn\u00edcek",
+     "shirt": "21"
+    },
+    {
+     "name": "Lewis Hall",
+     "shirt": "3"
+    },
+    {
+     "name": "Malick Thiaw",
+     "shirt": "12"
+    },
+    {
+     "name": "Sven Botman",
+     "shirt": "4"
+    },
+    {
+     "name": "Amar Dedic",
+     "shirt": "37"
+    },
+    {
+     "name": "Joe Willock",
+     "shirt": "28"
+    },
+    {
+     "name": "Anthony Elanga",
+     "shirt": "19"
+    },
+    {
+     "name": "Harvey Barnes",
+     "shirt": "11"
+    },
+    {
+     "name": "Nico Gonz\u00e1lez",
+     "shirt": "6"
+    },
+    {
+     "name": "Lewis Miley",
+     "shirt": "67"
+    },
+    {
+     "name": "Yoane Wissa",
+     "shirt": "9"
+    }
+   ],
+   "formation": "4-2-3-1"
+  },
+  "home": {
+   "players": [
+    {
+     "name": "Anton\u00edn Kinsky",
+     "shirt": "31"
+    },
+    {
+     "name": "Micky van de Ven",
+     "shirt": "37"
+    },
+    {
+     "name": "Jan Paul van Hecke",
+     "shirt": "6"
+    },
+    {
+     "name": "Archie Gray",
+     "shirt": "14"
+    },
+    {
+     "name": "Andy Robertson",
+     "shirt": "3"
+    },
+    {
+     "name": "Mateus Fernandes",
+     "shirt": "18"
+    },
+    {
+     "name": "Pedro Porro",
+     "shirt": "23"
+    },
+    {
+     "name": "Mathys Tel",
+     "shirt": "11"
+    },
+    {
+     "name": "Rodrigo Bentancur",
+     "shirt": "30"
+    },
+    {
+     "name": "Sandro Tonali",
+     "shirt": "16"
+    },
+    {
+     "name": "Omar Marmoush",
+     "shirt": "22"
+    }
+   ],
+   "formation": "4-2-3-1"
+  }
+ },
+ "player_stats": [
+  {
+   "team": "home",
+   "goals": 0,
+   "saves": 0,
+   "player": "Anton\u00edn Kinsky",
+   "rating": null,
+   "assists": 0,
+   "redCards": 0,
+   "totalShots": 0,
+   "yellowCards": 0,
+   "goalsConceded": 2,
+   "shotsOnTarget": 0
+  },
+  {
+   "team": "home",
+   "goals": 0,
+   "saves": 0,
+   "player": "Micky van de Ven",
+   "rating": null,
+   "assists": 0,
+   "redCards": 0,
+   "totalShots": 0,
+   "yellowCards": 1,
+   "goalsConceded": 2,
+   "shotsOnTarget": 0
+  },
+  {
+   "team": "home",
+   "goals": 0,
+   "saves": 0,
+   "player": "Jan Paul van Hecke",
+   "rating": null,
+   "assists": 0,
+   "redCards": 0,
+   "totalShots": 1,
+   "yellowCards": 0,
+   "goalsConceded": 2,
+   "shotsOnTarget": 1
+  },
+  {
+   "team": "home",
+   "goals": 0,
+   "saves": 0,
+   "player": "Andy Robertson",
+   "rating": null,
+   "assists": 0,
+   "redCards": 0,
+   "totalShots": 1,
+   "yellowCards": 0,
+   "goalsConceded": 1,
+   "shotsOnTarget": 1
+  },
+  {
+   "team": "home",
+   "goals": 0,
+   "saves": 0,
+   "player": "Archie Gray",
+   "rating": null,
+   "assists": 0,
+   "redCards": 0,
+   "totalShots": 0,
+   "yellowCards": 0,
+   "goalsConceded": 1,
+   "shotsOnTarget": 0
+  },
+  {
+   "team": "home",
+   "goals": 0,
+   "saves": 0,
+   "player": "Mateus Fernandes",
+   "rating": null,
+   "assists": 0,
+   "redCards": 0,
+   "totalShots": 1,
+   "yellowCards": 0,
+   "goalsConceded": 2,
+   "shotsOnTarget": 0
+  },
+  {
+   "team": "home",
+   "goals": 0,
+   "saves": 0,
+   "player": "Sandro Tonali",
+   "rating": null,
+   "assists": 0,
+   "redCards": 0,
+   "totalShots": 1,
+   "yellowCards": 0,
+   "goalsConceded": 2,
+   "shotsOnTarget": 0
+  },
+  {
+   "team": "home",
+   "goals": 0,
+   "saves": 0,
+   "player": "Rodrigo Bentancur",
+   "rating": null,
+   "assists": 0,
+   "redCards": 0,
+   "totalShots": 0,
+   "yellowCards": 0,
+   "goalsConceded": 2,
+   "shotsOnTarget": 0
+  },
+  {
+   "team": "home",
+   "goals": 0,
+   "saves": 0,
+   "player": "Omar Marmoush",
+   "rating": null,
+   "assists": 0,
+   "redCards": 0,
+   "totalShots": 3,
+   "yellowCards": 0,
+   "goalsConceded": 2,
+   "shotsOnTarget": 1
+  },
+  {
+   "team": "home",
+   "goals": 0,
+   "saves": 0,
+   "player": "Mathys Tel",
+   "rating": null,
+   "assists": 0,
+   "redCards": 0,
+   "totalShots": 3,
+   "yellowCards": 0,
+   "goalsConceded": 1,
+   "shotsOnTarget": 1
+  },
+  {
+   "team": "home",
+   "goals": 0,
+   "saves": 0,
+   "player": "Pedro Porro",
+   "rating": null,
+   "assists": 0,
+   "redCards": 0,
+   "totalShots": 4,
+   "yellowCards": 0,
+   "goalsConceded": 2,
+   "shotsOnTarget": 1
+  },
+  {
+   "team": "home",
+   "goals": 0,
+   "saves": 0,
+   "player": "Dominic Solanke",
+   "rating": null,
+   "assists": 0,
+   "redCards": 0,
+   "totalShots": 1,
+   "yellowCards": 0,
+   "goalsConceded": 0,
+   "shotsOnTarget": 1
+  },
+  {
+   "team": "home",
+   "goals": 0,
+   "saves": 0,
+   "player": "Destiny Udogie",
+   "rating": null,
+   "assists": 0,
+   "redCards": 0,
+   "totalShots": 0,
+   "yellowCards": 0,
+   "goalsConceded": 1,
+   "shotsOnTarget": 0
+  },
+  {
+   "team": "home",
+   "goals": 0,
+   "saves": 0,
+   "player": "Martin D\u00fabravka",
+   "rating": null,
+   "assists": 0,
+   "redCards": 0,
+   "totalShots": 0,
+   "yellowCards": 0,
+   "goalsConceded": 0,
+   "shotsOnTarget": 0
+  },
+  {
+   "team": "home",
+   "goals": 0,
+   "saves": 0,
+   "player": "Mikey Moore",
+   "rating": null,
+   "assists": 0,
+   "redCards": 0,
+   "totalShots": 1,
+   "yellowCards": 0,
+   "goalsConceded": 1,
+   "shotsOnTarget": 0
+  },
+  {
+   "team": "home",
+   "goals": 0,
+   "saves": 0,
+   "player": "Mohammed Kudus",
+   "rating": null,
+   "assists": 0,
+   "redCards": 0,
+   "totalShots": 1,
+   "yellowCards": 0,
+   "goalsConceded": 1,
+   "shotsOnTarget": 0
+  },
+  {
+   "team": "home",
+   "goals": 0,
+   "saves": 0,
+   "player": "Ben Davies",
+   "rating": null,
+   "assists": 0,
+   "redCards": 0,
+   "totalShots": 0,
+   "yellowCards": 0,
+   "goalsConceded": 0,
+   "shotsOnTarget": 0
+  },
+  {
+   "team": "home",
+   "goals": 0,
+   "saves": 0,
+   "player": "Lucas Bergvall",
+   "rating": null,
+   "assists": 0,
+   "redCards": 0,
+   "totalShots": 0,
+   "yellowCards": 0,
+   "goalsConceded": 0,
+   "shotsOnTarget": 0
+  },
+  {
+   "team": "home",
+   "goals": 0,
+   "saves": 0,
+   "player": "Conor Gallagher",
+   "rating": null,
+   "assists": 0,
+   "redCards": 0,
+   "totalShots": 0,
+   "yellowCards": 0,
+   "goalsConceded": 0,
+   "shotsOnTarget": 0
+  },
+  {
+   "team": "home",
+   "goals": 0,
+   "saves": 0,
+   "player": "Marcos Senesi",
+   "rating": null,
+   "assists": 0,
+   "redCards": 0,
+   "totalShots": 0,
+   "yellowCards": 0,
+   "goalsConceded": 0,
+   "shotsOnTarget": 0
+  },
+  {
+   "team": "away",
+   "goals": 0,
+   "saves": 4,
+   "player": "Luk\u00e1s Horn\u00edcek",
+   "rating": null,
+   "assists": 0,
+   "redCards": 0,
+   "totalShots": 0,
+   "yellowCards": 0,
+   "goalsConceded": 0,
+   "shotsOnTarget": 0
+  },
+  {
+   "team": "away",
+   "goals": 0,
+   "saves": 0,
+   "player": "Sven Botman",
+   "rating": null,
+   "assists": 0,
+   "redCards": 0,
+   "totalShots": 1,
+   "yellowCards": 1,
+   "goalsConceded": 0,
+   "shotsOnTarget": 0
+  },
+  {
+   "team": "away",
+   "goals": 0,
+   "saves": 0,
+   "player": "Malick Thiaw",
+   "rating": null,
+   "assists": 0,
+   "redCards": 0,
+   "totalShots": 0,
+   "yellowCards": 0,
+   "goalsConceded": 0,
+   "shotsOnTarget": 0
+  },
+  {
+   "team": "away",
+   "goals": 0,
+   "saves": 0,
+   "player": "Lewis Hall",
+   "rating": null,
+   "assists": 0,
+   "redCards": 0,
+   "totalShots": 1,
+   "yellowCards": 0,
+   "goalsConceded": 0,
+   "shotsOnTarget": 0
+  },
+  {
+   "team": "away",
+   "goals": 0,
+   "saves": 0,
+   "player": "Amar Dedic",
+   "rating": null,
+   "assists": 1,
+   "redCards": 0,
+   "totalShots": 0,
+   "yellowCards": 0,
+   "goalsConceded": 0,
+   "shotsOnTarget": 0
+  },
+  {
+   "team": "away",
+   "goals": 0,
+   "saves": 0,
+   "player": "Joe Willock",
+   "rating": null,
+   "assists": 0,
+   "redCards": 0,
+   "totalShots": 3,
+   "yellowCards": 0,
+   "goalsConceded": 0,
+   "shotsOnTarget": 0
+  },
+  {
+   "team": "away",
+   "goals": 0,
+   "saves": 0,
+   "player": "Lewis Miley",
+   "rating": null,
+   "assists": 0,
+   "redCards": 0,
+   "totalShots": 0,
+   "yellowCards": 0,
+   "goalsConceded": 0,
+   "shotsOnTarget": 0
+  },
+  {
+   "team": "away",
+   "goals": 0,
+   "saves": 0,
+   "player": "Nico Gonz\u00e1lez",
+   "rating": null,
+   "assists": 0,
+   "redCards": 0,
+   "totalShots": 0,
+   "yellowCards": 1,
+   "goalsConceded": 0,
+   "shotsOnTarget": 0
+  },
+  {
+   "team": "away",
+   "goals": 1,
+   "saves": 0,
+   "player": "Yoane Wissa",
+   "rating": null,
+   "assists": 0,
+   "redCards": 0,
+   "totalShots": 2,
+   "yellowCards": 0,
+   "goalsConceded": 0,
+   "shotsOnTarget": 1
+  },
+  {
+   "team": "away",
+   "goals": 0,
+   "saves": 0,
+   "player": "Harvey Barnes",
+   "rating": null,
+   "assists": 0,
+   "redCards": 0,
+   "totalShots": 1,
+   "yellowCards": 0,
+   "goalsConceded": 0,
+   "shotsOnTarget": 0
+  },
+  {
+   "team": "away",
+   "goals": 1,
+   "saves": 0,
+   "player": "Anthony Elanga",
+   "rating": null,
+   "assists": 0,
+   "redCards": 0,
+   "totalShots": 2,
+   "yellowCards": 0,
+   "goalsConceded": 0,
+   "shotsOnTarget": 1
+  },
+  {
+   "team": "away",
+   "goals": 0,
+   "saves": 0,
+   "player": "Ewen Jaouen",
+   "rating": null,
+   "assists": 0,
+   "redCards": 0,
+   "totalShots": 0,
+   "yellowCards": 0,
+   "goalsConceded": 0,
+   "shotsOnTarget": 0
+  },
+  {
+   "team": "away",
+   "goals": 0,
+   "saves": 0,
+   "player": "Aladji Bamba",
+   "rating": null,
+   "assists": 0,
+   "redCards": 0,
+   "totalShots": 0,
+   "yellowCards": 0,
+   "goalsConceded": 0,
+   "shotsOnTarget": 0
+  },
+  {
+   "team": "away",
+   "goals": 0,
+   "saves": 0,
+   "player": "Leo Shahar",
+   "rating": null,
+   "assists": 0,
+   "redCards": 0,
+   "totalShots": 0,
+   "yellowCards": 0,
+   "goalsConceded": 0,
+   "shotsOnTarget": 0
+  },
+  {
+   "team": "away",
+   "goals": 0,
+   "saves": 0,
+   "player": "Fabian Sch\u00e4r",
+   "rating": null,
+   "assists": 0,
+   "redCards": 0,
+   "totalShots": 0,
+   "yellowCards": 0,
+   "goalsConceded": 0,
+   "shotsOnTarget": 0
+  },
+  {
+   "team": "away",
+   "goals": 0,
+   "saves": 0,
+   "player": "Sean Steur",
+   "rating": null,
+   "assists": 0,
+   "redCards": 0,
+   "totalShots": 0,
+   "yellowCards": 0,
+   "goalsConceded": 0,
+   "shotsOnTarget": 0
+  },
+  {
+   "team": "away",
+   "goals": 0,
+   "saves": 0,
+   "player": "Jacob Ramsey",
+   "rating": null,
+   "assists": 0,
+   "redCards": 0,
+   "totalShots": 0,
+   "yellowCards": 0,
+   "goalsConceded": 0,
+   "shotsOnTarget": 0
+  },
+  {
+   "team": "away",
+   "goals": 0,
+   "saves": 0,
+   "player": "Jacob Murphy",
+   "rating": null,
+   "assists": 0,
+   "redCards": 0,
+   "totalShots": 0,
+   "yellowCards": 0,
+   "goalsConceded": 0,
+   "shotsOnTarget": 0
+  },
+  {
+   "team": "away",
+   "goals": 0,
+   "saves": 0,
+   "player": "Bazoumana Tour\u00e9",
+   "rating": null,
+   "assists": 0,
+   "redCards": 0,
+   "totalShots": 0,
+   "yellowCards": 0,
+   "goalsConceded": 0,
+   "shotsOnTarget": 0
+  },
+  {
+   "team": "away",
+   "goals": 0,
+   "saves": 0,
+   "player": "Nick Woltemade",
+   "rating": null,
+   "assists": 1,
+   "redCards": 0,
+   "totalShots": 1,
+   "yellowCards": 0,
+   "goalsConceded": 0,
+   "shotsOnTarget": 0
+  }
+ ]
+}

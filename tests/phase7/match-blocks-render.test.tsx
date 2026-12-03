@@ -22,7 +22,7 @@ const sample = JSON.parse(
   readFileSync(
     resolve(
       process.cwd(),
-      "docs/design/throwaway/match-blocks-sample-data.json",
+      "tests/fixtures/match-blocks/sample-data.json",
     ),
     "utf8",
   ),
