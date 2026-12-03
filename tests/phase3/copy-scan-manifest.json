@@ -63,6 +63,7 @@
     { "path": "components/KnockoutCircle.tsx", "mode": "jsx", "note": "Phase 5 archived-bracket read-only state" },
     { "path": "app/api/dues/issues/route.ts", "mode": "strings", "note": "Phase 5 dues sync API" },
     { "path": "app/api/analytics/modules/route.ts", "mode": "strings", "note": "C1 analytics modules read API" },
+    { "path": "app/api/wrapped/generate/route.ts", "mode": "strings", "note": "Wrapped snapshot generation (ops)" },
     { "path": "app/api/dues/payments/[paymentId]/cancel/route.ts", "mode": "strings", "note": "Phase 5 payment cancellation API" },
     { "path": "app/api/dues/payments/[paymentId]/response/route.ts", "mode": "strings", "note": "Phase 5 payment response API" },
     { "path": "app/api/dues/payments/[paymentId]/reverse/route.ts", "mode": "strings", "note": "Phase 5 payment reversal API" },
