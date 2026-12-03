@@ -38,3 +38,9 @@ yarn-error.log*
 # vercel
 /.vercel
 .vercel
+
+# local scratch: design drafts, plan backups, generated media
+# (files already tracked under docs/design/throwaway/ stay tracked; add new ones with -f)
+/docs/design/throwaway/
+*.bak
+/brag-output/
