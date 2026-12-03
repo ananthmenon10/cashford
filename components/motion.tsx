@@ -166,7 +166,8 @@ export function SlideTrack({
 }
 
 // ── Count-up number ─────────────────────────────────────────────────────────────────────────
-function formatNum(n: number, kind: "inr" | "pct" | "int"): string {
+function formatNum(n: number, kind: "inr" | "pct" | "int" | "dec2"): string {
+  if (kind === "dec2") return n.toFixed(2);
   const r = Math.round(n);
   if (kind === "pct") return `${r}%`;
   if (kind === "inr") return inr(r);
@@ -183,7 +184,7 @@ export function CountUp({
   className = "",
 }: {
   value: number;
-  kind?: "inr" | "pct" | "int";
+  kind?: "inr" | "pct" | "int" | "dec2";
   className?: string;
 }) {
   const [display, setDisplay] = useState<number | null>(null);

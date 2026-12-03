@@ -1270,3 +1270,48 @@ export async function listWrappedMembers(
   }
   return members.sort((a, b) => a.name.localeCompare(b.name) || a.userId.localeCompare(b.userId));
 }
+
+/** RLS read for the league-home banner: does the viewer have a snapshot? Selects only user_id. */
+export async function hasWrappedSnapshot(
+  supabase: CashfordClient,
+  leagueId: string,
+  year: number,
+  userId: string,
+): Promise<boolean> {
+  const query = await supabase
+    .from("wrapped_snapshots")
+    .select("user_id")
+    .eq("league_id", leagueId)
+    .eq("year", year)
+    .eq("user_id", userId)
+    .limit(1);
+  if (query.error) return false;
+  return Array.isArray(query.data) && query.data.length > 0;
+}
+
+export type WrappedLeagueSnapshot = { userId: string; shareToken: string; payload: WrappedSnapshotPayload };
+
+/** RLS read: every member's snapshot for a league/year in one query (story + full stats pages). */
+export async function loadWrappedLeague(
+  supabase: CashfordClient,
+  leagueId: string,
+  year: number,
+): Promise<WrappedLeagueSnapshot[]> {
+  const rows = await readPages<any>(
+    () =>
+      supabase
+        .from("wrapped_snapshots")
+        .select("user_id, share_token, payload")
+        .eq("league_id", leagueId)
+        .eq("year", year)
+        .order("user_id", { ascending: true }),
+    "wrapped-snapshot-league",
+  );
+  const out: WrappedLeagueSnapshot[] = [];
+  for (const row of rows) {
+    const payload = validPayload(row.payload);
+    if (!payload || payload.userId !== row.user_id || typeof row.share_token !== "string") continue;
+    out.push({ userId: row.user_id, shareToken: row.share_token, payload });
+  }
+  return out;
+}
