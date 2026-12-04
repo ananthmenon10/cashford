@@ -626,6 +626,27 @@ export function visibleCards(p: WrappedSnapshotPayload): WrappedCardKey[] {
   return WRAPPED_CARD_KEYS.filter((k) => models[k] != null);
 }
 
+// ── league-home entry teaser ────────────────────────────────────────────────────────────────
+
+/**
+ * What the league-home teaser card may show before the story opens: how many cards the viewer's
+ * story has and who is in it. Deliberately no numbers from the year itself — the card redacts
+ * the net, so the model never carries it. Null when the story would have no cards to show.
+ */
+export type WrappedEntryTeaser = {
+  cards: number;
+  members: { userId: string; name: string; isViewer: boolean }[];
+};
+
+export function entryTeaser(p: WrappedSnapshotPayload): WrappedEntryTeaser | null {
+  const cards = visibleCards(p).length;
+  if (cards === 0) return null;
+  return {
+    cards,
+    members: p.room.members.map((m) => ({ userId: m.userId, name: m.name, isViewer: m.userId === p.userId })),
+  };
+}
+
 /** Hash ↔ position: "#3" (1-based) or "#bottom-line"; falls back to the first card. */
 export function cardIndexFromHash(hash: string, keys: readonly WrappedCardKey[]): number {
   const raw = decodeURIComponent(hash.replace(/^#/, "")).trim();

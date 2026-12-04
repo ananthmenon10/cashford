@@ -121,7 +121,8 @@
     { "path": "components/wrapped/WrappedCards.tsx", "mode": "jsx", "note": "Wrapped story card bodies — all copy routed through lib/wrapped-copy.ts" },
     { "path": "components/wrapped/WrappedCharts.tsx", "mode": "jsx", "note": "Wrapped SVG charts — all copy routed through lib/wrapped-copy.ts" },
     { "path": "components/wrapped/WrappedStats.tsx", "mode": "jsx", "note": "Wrapped full stats page — all copy routed through lib/wrapped-copy.ts" },
-    { "path": "components/wrapped/WrappedBanner.tsx", "mode": "jsx", "note": "Wrapped league-home entry banner — all copy routed through lib/wrapped-copy.ts" },
+    { "path": "components/wrapped/entry/WrappedTeaserCard.tsx", "mode": "jsx", "note": "Wrapped league-home teaser card — all copy routed through lib/wrapped-copy.ts" },
+    { "path": "app/dev/wrapped/entry/page.tsx", "mode": "jsx", "note": "Wrapped teaser card dev preview in the league page chrome, from the synthetic sample year" },
     { "path": "lib/wrapped-cards.ts", "mode": "strings", "note": "Wrapped card view models (shared with the share images) — keys and numbers only, no prose" }
   ],
   "excluded": [

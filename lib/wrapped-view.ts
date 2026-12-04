@@ -480,4 +480,7 @@ export type WrappedSnapshotPayload = {
   userId: string;
   person: PersonWrapped;
   room: RoomWrapped;
+  /** Tiny summary for the league-page teaser card, written at generation so that page can
+   * select `payload->entry` instead of the whole snapshot. No numbers from the year. */
+  entry?: { cards: number; members: { userId: string; name: string }[] };
 };

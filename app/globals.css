@@ -299,6 +299,35 @@ body {
 .cf-wr-grow.cf-bar-up { transform-origin: bottom; }
 .cf-wr-grow.cf-bar-down { transform-origin: top; }
 
+/* ============================================================================
+   Wrapped teaser card (components/wrapped/entry/WrappedTeaserCard.tsx). The card and the
+   two stacked layers behind it ease in once on mount (opacity/transform only — the card's
+   box is in the server HTML at full size, so nothing below it moves); the redacted bar's
+   shimmer is the only loop. All of it is off under prefers-reduced-motion below.
+   ============================================================================ */
+.wrapped-entry-card { animation: wrapped-entry-cardIn .55s var(--cf-ease) .05s both; }
+@keyframes wrapped-entry-cardIn { from { opacity: 0; transform: translateY(12px) scale(.985); } }
+.wrapped-entry-layer { animation: wrapped-entry-layerIn .5s var(--cf-ease) both; animation-delay: calc(var(--layer-i, 0) * .09s + .35s); }
+@keyframes wrapped-entry-layerIn { from { opacity: 0; transform: translateY(12px); } }
+.wrapped-entry-ring { animation: wrapped-entry-ringIn 1.1s var(--cf-ease) .25s both; }
+@keyframes wrapped-entry-ringIn { from { opacity: 0; transform: scale(.7) rotate(-20deg); } }
+.wrapped-entry-redact {
+  background: linear-gradient(90deg, #2b3542 0, #2b3542 40%, #4b5a6c 50%, #2b3542 60%, #2b3542 100%);
+  background-size: 240px 100%;
+  animation: wrapped-entry-shine 2.4s ease-in-out .6s infinite;
+}
+@keyframes wrapped-entry-shine { 0% { background-position: -120px 0; } 100% { background-position: 220px 0; } }
+.wrapped-entry-press { transition: transform .14s var(--cf-ease); -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.wrapped-entry-press:active { transform: scale(.985); }
+.wrapped-entry-press:active .wrapped-entry-cta { transform: scale(.95); }
+.wrapped-entry-cta { transition: transform .14s var(--cf-ease); }
+
+@media (prefers-reduced-motion: reduce) {
+  .wrapped-entry-card, .wrapped-entry-layer, .wrapped-entry-ring, .wrapped-entry-redact { animation: none !important; }
+  .wrapped-entry-redact { background-position: 0 0; }
+  .wrapped-entry-press:active, .wrapped-entry-press:active .wrapped-entry-cta { transform: none; }
+}
+
 /* Accessibility — collapse all motion to the final resting state. */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

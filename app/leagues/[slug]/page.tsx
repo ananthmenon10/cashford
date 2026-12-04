@@ -7,9 +7,9 @@ import { LeagueShell } from "@/components/gw/LeagueShell";
 import { EmptyState } from "@/components/gw/EmptyState";
 import { LeagueGameweekPane } from "@/components/gw/LeaguePanes";
 import { redirect } from "next/navigation";
-import { hasWrappedSnapshot } from "@/lib/wrapped-load";
+import { loadWrappedTeaser } from "@/lib/wrapped-load";
 import { WRAPPED_STORY_YEAR } from "@/lib/wrapped-cards";
-import { WrappedBanner } from "@/components/wrapped/WrappedBanner";
+import { WrappedTeaserCard } from "@/components/wrapped/entry/WrappedTeaserCard";
 
 export const dynamic = "force-dynamic";
 
@@ -44,7 +44,7 @@ export default async function LeaguePage({
     redirect(`/leagues/${slug}/archive/wc2026`);
   }
 
-  const [current, wrappedReady] = await Promise.all([
+  const [current, wrappedTeaser] = await Promise.all([
     loadGameweekView(
       supabase,
       createServiceRoleClient(),
@@ -52,7 +52,7 @@ export default async function LeaguePage({
       user.id,
       query.gw,
     ),
-    hasWrappedSnapshot(supabase, identity.league.id, WRAPPED_STORY_YEAR, user.id),
+    loadWrappedTeaser(supabase, identity.league.id, WRAPPED_STORY_YEAR, user.id),
   ]);
   const viewerName =
     (user.user_metadata?.username as string | undefined) ??
@@ -66,7 +66,14 @@ export default async function LeaguePage({
       viewerName={viewerName}
       selectedGameweek={current.gameweek?.number}
     >
-      {wrappedReady ? <WrappedBanner slug={slug} year={WRAPPED_STORY_YEAR} /> : null}
+      {wrappedTeaser ? (
+        <WrappedTeaserCard
+          href={`/leagues/${slug}/wrapped`}
+          leagueName={identity.league.name}
+          year={WRAPPED_STORY_YEAR}
+          teaser={wrappedTeaser}
+        />
+      ) : null}
       <LeagueGameweekPane view={current} />
     </LeagueShell>
   );

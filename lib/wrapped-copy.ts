@@ -516,7 +516,24 @@ export const WRAPPED_STATS_COPY = {
 // ── entry points ────────────────────────────────────────────────────────────────────────────
 
 export const WRAPPED_ENTRY_COPY = {
-  bannerKicker: (year: number) => `${year} Wrapped`,
-  bannerTitle: "Your year in picks is ready.",
-  bannerCta: "Open",
+  // The league-home teaser card (components/wrapped/entry/WrappedTeaserCard.tsx). The card
+  // renders the first headline and the first sub line; the others are alternates to swap in.
+  kicker: (league: string, year: number) => `${league} · ${year} Wrapped`,
+  cards: (n: number) => `${n} ${s(n, "card", "cards")}`,
+  headlines: [
+    "Your year in one number:",
+    "The year, settled to the rupee:",
+    "Everything came down to this:",
+  ],
+  subs: [
+    "Who read the room. Who paid for it. Who called the 1–0 nobody else saw.",
+    "Who was right, who was early, and who funded the whole thing.",
+    "The calls, the near misses, the late goals and the bill at the end.",
+  ],
+  cta: "Reveal it",
+  /** The card is one link; this is its accessible name (the redacted number is never in it). */
+  linkLabel: (league: string, year: number, cards: number) =>
+    `Reveal your ${year} Wrapped for ${league}. ${cards} ${s(cards, "card", "cards")}.`,
+  // the dev preview (app/dev/wrapped/entry)
+  devCompetition: "Premier League 2026/27",
 } as const;

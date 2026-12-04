@@ -2,6 +2,7 @@ import "server-only";
 import { randomBytes } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { WrappedResult, WrappedSnapshotPayload } from "@/lib/wrapped-view";
+import { entryTeaser, type WrappedEntryTeaser } from "@/lib/wrapped-cards";
 import type { Scorer } from "./espn-summary";
 import { mapInsightsView } from "./espn-insights";
 import { collapseGameweekFixtures } from "./gw-fixtures";
@@ -1196,6 +1197,18 @@ export async function saveWrappedSnapshots(
       person,
       room: result.room,
     };
+    let teaser: WrappedEntryTeaser | null = null;
+    try {
+      teaser = entryTeaser(payload);
+    } catch {
+      teaser = null; // a snapshot without the teaser summary simply shows no card
+    }
+    if (teaser) {
+      payload.entry = {
+        cards: teaser.cards,
+        members: teaser.members.map((m) => ({ userId: m.userId, name: m.name })),
+      };
+    }
     return [
       {
         league_id: input.leagueId,
@@ -1302,22 +1315,43 @@ export async function listWrappedMembers(
   return members.sort((a, b) => a.name.localeCompare(b.name) || a.userId.localeCompare(b.userId));
 }
 
-/** RLS read for the league-home banner: does the viewer have a snapshot? Selects only user_id. */
-export async function hasWrappedSnapshot(
+/**
+ * RLS read for the league-home teaser card: the viewer's own snapshot row (one row, `payload`
+ * only), reduced to the card's model (visible-card count + member names). Fails closed: any
+ * error, a missing row or a malformed payload returns null and the league page renders no card.
+ */
+export async function loadWrappedTeaser(
   supabase: CashfordClient,
   leagueId: string,
   year: number,
   userId: string,
-): Promise<boolean> {
-  const query = await supabase
-    .from("wrapped_snapshots")
-    .select("user_id")
-    .eq("league_id", leagueId)
-    .eq("year", year)
-    .eq("user_id", userId)
-    .limit(1);
-  if (query.error) return false;
-  return Array.isArray(query.data) && query.data.length > 0;
+): Promise<WrappedEntryTeaser | null> {
+  try {
+    // Egress: only the small `entry` object leaves the database, never the whole snapshot.
+    const query = await supabase
+      .from("wrapped_snapshots")
+      .select("user_id, entry:payload->entry")
+      .eq("league_id", leagueId)
+      .eq("year", year)
+      .eq("user_id", userId)
+      .maybeSingle();
+    if (query.error || !query.data) return null;
+    const row = query.data as { user_id?: unknown; entry?: unknown };
+    if (row.user_id !== userId) return null;
+    const entry = row.entry as { cards?: unknown; members?: unknown } | null;
+    if (!entry || typeof entry !== "object") return null;
+    const cards = entry.cards;
+    if (typeof cards !== "number" || !Number.isInteger(cards) || cards <= 0) return null;
+    if (!Array.isArray(entry.members)) return null;
+    const members: WrappedEntryTeaser["members"] = [];
+    for (const member of entry.members as { userId?: unknown; name?: unknown }[]) {
+      if (!member || typeof member.userId !== "string" || typeof member.name !== "string") return null;
+      members.push({ userId: member.userId, name: member.name, isViewer: member.userId === userId });
+    }
+    return { cards, members };
+  } catch {
+    return null;
+  }
 }
 
 export type WrappedLeagueSnapshot = { userId: string; shareToken: string; payload: WrappedSnapshotPayload };
