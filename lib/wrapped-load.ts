@@ -189,6 +189,30 @@ export function wrappedGoals(input: {
   return goals.sort((a, b) => a.minute - b.minute);
 }
 
+/**
+ * Half-time score derived from the goal timeline, for fixtures whose `ht_*` columns were never
+ * written. Stored goal minutes fold stoppage time in (45+2 is stored as 47), so a goal between
+ * the 46th and 53rd minute could belong to either half: any such goal makes the half-time score
+ * unknowable and this returns null rather than guess.
+ */
+export const HALF_TIME_AMBIGUOUS_FROM = 46;
+export const HALF_TIME_AMBIGUOUS_TO = 53;
+
+export function derivedHalfTime(
+  goals: readonly WrappedGoal[] | null,
+): { home: number; away: number } | null {
+  if (!goals) return null;
+  let home = 0;
+  let away = 0;
+  for (const goal of goals) {
+    if (goal.minute >= HALF_TIME_AMBIGUOUS_FROM && goal.minute <= HALF_TIME_AMBIGUOUS_TO) return null;
+    if (goal.minute > 45) continue;
+    if (goal.side === "home") home += 1;
+    else away += 1;
+  }
+  return { home, away };
+}
+
 function beyond90(fixture: any): boolean {
   if (
     fixture.et_home != null ||
@@ -801,6 +825,20 @@ export async function loadWrappedInputWithReport(
     const homeName = home?.name ?? fixture.home_label ?? "Home";
     const awayName = away?.name ?? fixture.away_label ?? "Away";
     const matchData = matchDataByFixture.get(fixtureId);
+    const goals = wrappedGoals({
+      state: meta.state,
+      ftHome,
+      ftAway,
+      wentBeyond90,
+      scorers: matchData?.scorers ?? null,
+      hasMatchData: matchData != null,
+    });
+    const htHomeRaw = int(fixture.ht_home);
+    const htAwayRaw = int(fixture.ht_away);
+    const hasStoredHt = htHomeRaw != null && htAwayRaw != null;
+    const storedHtHome = hasStoredHt ? htHomeRaw : null;
+    const storedHtAway = hasStoredHt ? htAwayRaw : null;
+    const derivedHt = hasStoredHt ? null : derivedHalfTime(goals);
     fixtures.push({
       fixtureId,
       competitionId: fixture.competition_id,
@@ -820,22 +858,15 @@ export async function loadWrappedInputWithReport(
       state: meta.state,
       ftHome,
       ftAway,
-      htHome: int(fixture.ht_home),
-      htAway: int(fixture.ht_away),
+      htHome: storedHtHome ?? derivedHt?.home ?? null,
+      htAway: storedHtAway ?? derivedHt?.away ?? null,
       wentBeyond90,
       advancer,
       model: modelProbs(insight),
       modelTopScore: insight ? topScore(insight.top_scores) : null,
       xgHome: xg?.home ?? null,
       xgAway: xg?.away ?? null,
-      goals: wrappedGoals({
-        state: meta.state,
-        ftHome,
-        ftAway,
-        wentBeyond90,
-        scorers: matchData?.scorers ?? null,
-        hasMatchData: matchData != null,
-      }),
+      goals,
     });
   }
   fixtures.sort(
