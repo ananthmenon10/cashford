@@ -1,5 +1,9 @@
 import { BackLink } from "@/components/BackLink";
 import { RULES_COPY as R } from "@/lib/rules-copy";
+import { STAR_PICK_COPY } from "@/lib/gw-copy";
+import { StarIcon } from "@/components/gw/StarIcon";
+
+const S = STAR_PICK_COPY.rules;
 
 function Row({ label, value }: { label: string; value: string }) {
   return (
@@ -21,10 +25,10 @@ function Step({ n, title, children }: { n: number; title: string; children: Reac
   );
 }
 
-function Card({ title, children }: { title: string; children: React.ReactNode }) {
+function Card({ title, icon, children }: { title: string; icon?: React.ReactNode; children: React.ReactNode }) {
   return (
     <section className="rounded-card border border-border bg-surface p-4 shadow-[0_2px_8px_rgba(15,23,42,.04)]">
-      <h2 className="mb-3 text-[16px] font-extrabold tracking-[-.01em]">{title}</h2>
+      <h2 className="mb-3 flex items-center gap-2 text-[16px] font-extrabold tracking-[-.01em]">{icon}{title}</h2>
       <div className="flex flex-col gap-3 text-[13px] leading-relaxed text-label">{children}</div>
     </section>
   );
@@ -58,11 +62,23 @@ export default function RulesPage() {
           <p>{R.scoringSum}</p>
         </Card>
 
+        <Card title={S.title} icon={<StarIcon size={18} className="text-primary" />}>
+          <p>{S.intro}</p>
+          <div className="flex flex-col gap-1.5 rounded-[10px] bg-bg p-3 text-[13px]">
+            <Row label={S.exact} value={S.exactPoints} />
+            <Row label={S.result} value={S.resultPoints} />
+            <Row label={S.miss} value={S.missPoints} />
+          </div>
+          <p>{S.required}</p>
+          <p className="text-[12px] text-muted">{S.lost}</p>
+          <p className="text-[12px] text-muted">{S.starts}</p>
+        </Card>
+
         <Card title={R.winnersTitle}>
           <p>{R.winnersLead}</p>
           <div className="flex flex-col gap-3.5 rounded-[12px] bg-bg/40 py-1">
-            <Step n={1} title={R.tiebreak1Title}>{R.tiebreak1Body}</Step>
-            <Step n={2} title={R.tiebreak2Title}>{R.tiebreak2Body}</Step>
+            <Step n={1} title={R.tiebreak1Title}>{R.tiebreak1Body} {S.tiebreakExacts}</Step>
+            <Step n={2} title={R.tiebreak2Title}>{R.tiebreak2Body} {S.tiebreakGoalError}</Step>
             <Step n={3} title={R.tiebreak3Title}>{R.tiebreak3Body}</Step>
           </div>
         </Card>

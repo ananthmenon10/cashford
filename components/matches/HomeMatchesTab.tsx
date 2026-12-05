@@ -15,6 +15,8 @@ import {
 } from "@/lib/matches-tab";
 import type { MatchesHomeTabPayload } from "@/lib/matches-home-tab";
 import { MATCH_COPY } from "@/lib/match-copy";
+import { STAR_PICK_COPY } from "@/lib/gw-copy";
+import { StarIcon } from "@/components/gw/StarIcon";
 import { verdictCopy } from "@/lib/matches-verdict";
 import { formatShortWeekday } from "@/lib/datetime";
 import type { PointGridView } from "@/lib/point-grid";
@@ -216,13 +218,20 @@ function FixtureRow({ fixture }: { fixture: FixtureRowView }) {
           {fixture.score
             ? `${MATCH_COPY.pointsValue(fixture.yourCall.points)}${fixture.yourCall.verdict ? ` · ${verdictCopy(fixture.yourCall.verdict)}` : ""}`
             : MATCH_COPY.pointsPending}
+          {fixture.yourCall.starred ? (
+            <span data-star-pick="true" className="text-cs2-green">
+              {" · "}
+              <StarIcon size={10} className="-mt-0.5 mr-0.5" />
+              {STAR_PICK_COPY.callStarred}
+            </span>
+          ) : null}
         </div>
       ) : null}
       {fixture.yourCall.kind === "varies" ? (
         <div className="mt-3 border-t border-cs2-line-2 pt-2 text-[10px] font-semibold text-cs2-ink-3">
           {MATCH_COPY.twoWays} {" · "}
           {fixture.yourCall.calls.map((call) =>
-            `${call.league.name} ${call.score[0]}–${call.score[1]}${fixture.score ? ` · ${MATCH_COPY.pointsValue(call.points)}${call.verdict ? ` · ${verdictCopy(call.verdict)}` : ""}` : ` · ${MATCH_COPY.pointsPending}`}`,
+            `${call.league.name} ${call.score[0]}–${call.score[1]}${fixture.score ? ` · ${MATCH_COPY.pointsValue(call.points)}${call.verdict ? ` · ${verdictCopy(call.verdict)}` : ""}` : ` · ${MATCH_COPY.pointsPending}`}${call.starred ? ` · ${STAR_PICK_COPY.callStarred}` : ""}`,
           ).join(" · ")}
         </div>
       ) : null}

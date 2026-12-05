@@ -1,4 +1,4 @@
-import { C29, C57, C60, GW_BADGE_COPY, LEAGUE_SCREEN_COPY, moneyCopy } from "@/lib/gw-copy";
+import { C29, C57, C60, GW_BADGE_COPY, LEAGUE_SCREEN_COPY, STAR_PICK_COPY, moneyCopy } from "@/lib/gw-copy";
 import type { GameweekViewDTO } from "@/lib/gw-view";
 import { DUES_COPY } from "@/lib/payment-copy";
 import type { DuesView } from "@/lib/dues-view";
@@ -15,6 +15,9 @@ import { PotSummary } from "./PotSummary";
 import { RecalculatingNote } from "./RecalculatingNote";
 import { Standings } from "./Standings";
 import { StateHeader } from "./StateHeader";
+import { StarIcon } from "./StarIcon";
+import { StarPickNotice } from "./StarPickNotice";
+import { STAR_PICK_FROM } from "@/lib/star-pick";
 import { SeasonTable } from "./SeasonTable";
 import { DuesHeader } from "@/components/dues/DuesHeader";
 import { ActivityFeed } from "@/components/dues/ActivityFeed";
@@ -30,6 +33,13 @@ type LeagueGameweekView = GameweekViewDTO & { pointGrid?: PointGridView };
 
 export function LeagueGameweekPane({ view }: { view: LeagueGameweekView }) {
   const now = new Date();
+  // Star pick lost: after the deadline, the viewer's starred match is void (postponed / moved out).
+  const lostStar =
+    view.starPick && view.viewerStarFixtureId && view.lifecycle !== "CL1"
+      ? view.fixtures.find(
+          (fixture) => fixture.fixtureId === view.viewerStarFixtureId && fixture.state === "void",
+        ) ?? null
+      : null;
   return (
     <>
       <GameweekStrip
@@ -41,6 +51,18 @@ export function LeagueGameweekPane({ view }: { view: LeagueGameweekView }) {
       {!view.gameweek || !view.contest || view.lifecycle === "CL0" ? <EmptyState copy={C29} /> : null}
       {view.gameweek && view.contest && view.lifecycle !== "CL0" ? <>
       <StateHeader view={view} />
+      {view.starPick && view.lifecycle === "CL1" && view.gameweek.number === STAR_PICK_FROM.gameweek ? (
+        <StarPickNotice gameweekNumber={view.gameweek.number} />
+      ) : null}
+      {lostStar && view.lifecycle !== "CL9" ? (
+        <p
+          data-star-pick-lost="true"
+          className="mt-3 flex items-start gap-2.5 rounded-cs2-md border border-cs2-line bg-cs2-paper px-4 py-3 text-[12px] font-semibold text-cs2-ink-2"
+        >
+          <StarIcon struck size={14} className="mt-0.5 text-cs2-ink-3" />
+          <span>{STAR_PICK_COPY.postponedNote(lostStar.homeName, lostStar.awayName, view.gameweek.number)}</span>
+        </p>
+      ) : null}
       {view.lifecycle !== "CL9" && view.isDoubleGameweek ? (
         <p className="mt-3 rounded-cs2-md border border-cs2-line bg-cs2-paper px-4 py-3 text-[12px] font-semibold text-cs2-ink-2">
           {C57(
@@ -61,7 +83,12 @@ export function LeagueGameweekPane({ view }: { view: LeagueGameweekView }) {
         />
       ) : null}
       {view.lifecycle !== "CL9" && (view.viewerParticipation === "VP2" || view.viewerParticipation === "VP3") ? (
-        <EntryCard fixtures={view.fixtures} picks={view.viewerPicks} />
+        <EntryCard
+          fixtures={view.fixtures}
+          picks={view.viewerPicks}
+          starPick={view.starPick === true}
+          starFixtureId={view.viewerStarFixtureId ?? null}
+        />
       ) : null}
       {view.lifecycle !== "CL9" && view.viewerParticipation === "VP3" && view.lifecycle === "CL1" ? (
         <NeedsUpdateNudge />

@@ -10,13 +10,30 @@ export type FixtureResult =
   | { fixtureId: string; state: "final"; home: number; away: number }
   | { fixtureId: string; state: "void" };
 
-export type Entry = { userId: string; picks: Pick[] };
+// starFixtureId — the entry's Star pick (lib/star-pick.ts). Read ONLY when the input's
+// starPick flag is true; otherwise it is ignored completely and scoring is exactly as before.
+export type Entry = { userId: string; picks: Pick[]; starFixtureId?: string | null };
 
-export type GwInput = { entries: Entry[]; results: FixtureResult[]; stakeInr: number };
+// starPick — Star pick is in force for this gameweek (starPickApplies / the claim snapshot's
+// star_pick). Absent or false: byte-identical to the pre-Star-pick engine.
+export type GwInput = {
+  entries: Entry[];
+  results: FixtureResult[];
+  stakeInr: number;
+  starPick?: boolean;
+};
 
 export type Verdict = "exact" | "result" | "miss" | "void";
 
-export type PerFixtureScore = { fixtureId: string; verdict: Verdict; pts: 0 | 1 | 3 };
+// pts is 0 | 1 | 3 for every unstarred row. A starred row (starPick on) doubles: 0 | 2 | 6, and
+// carries `starred: true`. A starred void row keeps pts 0 and `starred: true` — the star was lost.
+// Rows without a star never carry the key, so pre-cut-over snapshots keep their exact shape.
+export type PerFixtureScore = {
+  fixtureId: string;
+  verdict: Verdict;
+  pts: 0 | 1 | 2 | 3 | 6;
+  starred?: true;
+};
 
 export type UserScore = {
   userId: string;
@@ -65,6 +82,18 @@ export function validateGwStructure(input: GwInput): void {
             `entry ${e.userId} fixture ${p.fixtureId}: ${field} must be an integer 0..99, got ${String(v)}`,
           );
         }
+      }
+    }
+  }
+
+  if (input.starPick !== undefined && typeof input.starPick !== "boolean") {
+    throw new GwInputError(`starPick must be a boolean, got ${String(input.starPick)}`);
+  }
+  if (input.starPick === true) {
+    for (const e of entries) {
+      const star = e.starFixtureId;
+      if (star != null && (typeof star !== "string" || star === "")) {
+        throw new GwInputError(`entry ${e.userId} has a malformed starFixtureId ${String(star)}`);
       }
     }
   }
@@ -142,6 +171,10 @@ export function scoreGameweek(input: GwInput): { scores: UserScore[]; diagnostic
       }
     }
 
+    // Star pick: only when the gameweek has it AND the entry starred something. A star on a
+    // fixture that is void (or has no result) doubles nothing — the star is lost for the week.
+    const star = input.starPick === true && typeof e.starFixtureId === "string" ? e.starFixtureId : null;
+
     const perFixture: PerFixtureScore[] = [];
     let points = 0;
     let exacts = 0;
@@ -152,7 +185,13 @@ export function scoreGameweek(input: GwInput): { scores: UserScore[]; diagnostic
       if (!p) {
         throw new GwInputError(`entry ${e.userId} has no pick for counted final fixture ${f.fixtureId}`);
       }
-      const row = gradeFinal(p, f.home, f.away);
+      const graded = gradeFinal(p, f.home, f.away);
+      // Doubling touches pts only. exacts counts a starred exact ONCE and goal error is
+      // computed from the scoreline below, so tiebreakers (W4/W5) are unchanged.
+      const row: PerFixtureScore =
+        star === f.fixtureId
+          ? { ...graded, pts: (graded.pts * 2) as PerFixtureScore["pts"], starred: true }
+          : graded;
       perFixture.push(row);
       points += row.pts;
       if (row.verdict === "exact") exacts += 1;
@@ -161,7 +200,13 @@ export function scoreGameweek(input: GwInput): { scores: UserScore[]; diagnostic
     }
 
     // A void fixture is a void verdict for everyone, picked or not.
-    for (const v of voids) perFixture.push({ fixtureId: v.fixtureId, verdict: "void", pts: 0 });
+    for (const v of voids) {
+      perFixture.push(
+        star === v.fixtureId
+          ? { fixtureId: v.fixtureId, verdict: "void", pts: 0, starred: true }
+          : { fixtureId: v.fixtureId, verdict: "void", pts: 0 },
+      );
+    }
 
     perFixture.sort((a, b) => byAsc(a.fixtureId, b.fixtureId));
     scores.push({ userId: e.userId, points, exacts, goalError, perFixture });

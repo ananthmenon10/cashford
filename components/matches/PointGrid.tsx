@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { LocalTime } from "@/components/LocalTime";
 import { MATCH_COPY } from "@/lib/match-copy";
+import { STAR_PICK_COPY } from "@/lib/gw-copy";
+import { StarIcon } from "@/components/gw/StarIcon";
 import type { PointGridCell, PointGridView } from "@/lib/point-grid";
 
 const verdictClass: Record<NonNullable<PointGridCell["verdict"]>, string> = {
@@ -133,6 +135,12 @@ export function PointGrid({ grid }: { grid: PointGridView }) {
         <div data-testid="point-grid-edge-cue" aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-[4.75rem] z-30 w-2 border-l border-cs2-green-line bg-cs2-paper" />
       ) : null}
       {scrollable ? <p className="border-t border-cs2-line px-3 py-2 text-[10px] font-semibold text-cs2-ink-3">{MATCH_COPY.pointGridScrollMore}</p> : null}
+      {grid.starPick ? (
+        <p data-testid="point-grid-star-key" className="flex items-center gap-1.5 border-t border-cs2-line px-3 py-2 text-[10px] font-semibold text-cs2-ink-3">
+          <StarIcon size={11} className="text-cs2-ink-2" />
+          {STAR_PICK_COPY.gridKey}
+        </p>
+      ) : null}
     </section>
   );
 }
@@ -172,12 +180,25 @@ function GridRow({
             ? `before:pointer-events-none before:absolute before:inset-0 before:z-0 ${pinnedVerdictBackgroundClass[cell.verdict]}`
             : verdictBackgroundClass[cell.verdict]
           : "";
+        const lost = cell.starred === true && cell.verdict === "void";
+        // Star pick cell: a ring in the verdict colour, a corner star and an "x2" tag. Colour is
+        // never the only signal — the ring, glyph and tag carry it, and the aria-label names it.
+        const starClass = cell.starred
+          ? ` relative ring-[1.5px] ring-inset ${lost ? "ring-cs2-ink-3" : "ring-current"}`
+          : "";
         return (
           <div
             key={`${row.fixture.fixtureId}-${index}`}
             data-testid={cell.verdict ? `point-grid-cell-${cell.verdict}` : undefined}
-            className={`flex min-h-[5.25rem] flex-col items-center justify-center border-l border-t px-1.5 text-center ${isViewer ? "sticky right-0 z-10 bg-cs2-paper" : ""} ${background} ${tone}`}
+            data-star-pick={cell.starred ? (lost ? "lost" : "true") : undefined}
+            aria-label={cell.starred ? (lost ? STAR_PICK_COPY.gridLostAria : STAR_PICK_COPY.gridStarAria) : undefined}
+            className={`flex min-h-[5.25rem] flex-col items-center justify-center border-l border-t px-1.5 text-center ${isViewer ? "sticky right-0 z-10 bg-cs2-paper" : ""} ${background} ${tone}${starClass}`}
           >
+            {cell.starred ? (
+              <span className="absolute right-1.5 top-1.5 z-10">
+                <StarIcon size={12} struck={lost} />
+              </span>
+            ) : null}
             <span
               data-testid={isViewer ? "point-grid-viewer-cell" : undefined}
               className={isViewer ? "relative z-10" : undefined}
@@ -185,8 +206,19 @@ function GridRow({
               <span className="font-mono text-[14px] font-extrabold tabular">
                 {cell.pick ? `${cell.pick[0]}–${cell.pick[1]}` : "—"}
               </span>
-              {cell.points != null ? (
-                <span className="mt-1 block font-mono text-[10px] font-bold tabular">+{cell.points}</span>
+              {lost ? (
+                <span className="mt-1 inline-block rounded-[4px] border border-dashed border-current px-1 font-mono text-[10px] font-bold">
+                  {STAR_PICK_COPY.gridLost}
+                </span>
+              ) : cell.points != null ? (
+                cell.starred ? (
+                  <span className="mt-1 flex items-center justify-center gap-1 font-mono text-[10px] font-bold tabular">
+                    +{cell.points}
+                    <span className="rounded-[4px] border border-current px-1 leading-[13px]">{STAR_PICK_COPY.multiplier}</span>
+                  </span>
+                ) : (
+                  <span className="mt-1 block font-mono text-[10px] font-bold tabular">+{cell.points}</span>
+                )
               ) : null}
             </span>
           </div>

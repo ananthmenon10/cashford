@@ -29,6 +29,8 @@ export default defineConfig({
       ["tests/phase6/point-grid.test.tsx", "jsdom"],
       ["tests/phase7/match-insight-modules.test.tsx", "jsdom"],
       ["tests/phase7/match-detail-page.test.tsx", "jsdom"],
+      ["tests/wrapped/story.test.tsx", "jsdom"],
+      ["tests/wrapped/entry.test.tsx", "jsdom"],
     ],
   },
 });

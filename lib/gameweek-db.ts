@@ -14,7 +14,7 @@ type Admin = ReturnType<typeof import("./supabase/service").createServiceRoleCli
 
 // The claim snapshot, in the DB's snake_case. Mapped to the engine's types below rather than
 // passed through, so a shape change on either side is a type error and not a silent misread.
-type ClaimSnapshot = {
+export type ClaimSnapshot = {
   claimed: true;
   token: string;
   version: number;
@@ -24,23 +24,40 @@ type ClaimSnapshot = {
   stake_inr: number;
   prior_status: "locked" | "settled" | "void";
   cause: string;
-  entries: { entry_id: string; user_id: string; picks: { fixture_id: string; pred_home: number; pred_away: number }[] }[];
+  // Star pick (migration 20261205000001). Absent on a database without that migration, and
+  // false before the cut-over: either way no star is read and scoring is unchanged.
+  star_pick?: boolean;
+  entries: {
+    entry_id: string;
+    user_id: string;
+    picks: { fixture_id: string; pred_home: number; pred_away: number; is_star?: boolean }[];
+  }[];
   results: ({ fixture_id: string; state: "final"; home: number; away: number } | { fixture_id: string; state: "void" })[];
 };
 
 type ClaimRefused = { claimed: false; reason: string };
 
-function toGwInput(snap: ClaimSnapshot): GwInput {
+export function toGwInput(snap: ClaimSnapshot): GwInput {
+  const starPick = snap.star_pick === true;
   return {
     stakeInr: snap.stake_inr,
-    entries: snap.entries.map((e) => ({
-      userId: e.user_id,
-      picks: e.picks.map((p) => ({
-        fixtureId: p.fixture_id,
-        predHome: p.pred_home,
-        predAway: p.pred_away,
-      })),
-    })),
+    ...(starPick ? { starPick: true } : {}),
+    entries: snap.entries.map((e) => {
+      const starred = starPick ? e.picks.filter((p) => p.is_star === true) : [];
+      if (starred.length > 1) {
+        // The partial unique index makes this impossible; if it ever happens it is corrupt.
+        throw new GwInputError(`entry ${e.user_id} has ${starred.length} Star picks`);
+      }
+      return {
+        userId: e.user_id,
+        picks: e.picks.map((p) => ({
+          fixtureId: p.fixture_id,
+          predHome: p.pred_home,
+          predAway: p.pred_away,
+        })),
+        ...(starred.length === 1 ? { starFixtureId: starred[0].fixture_id } : {}),
+      };
+    }),
     results: snap.results.map((r) =>
       r.state === "final"
         ? { fixtureId: r.fixture_id, state: "final" as const, home: r.home, away: r.away }
@@ -49,7 +66,7 @@ function toGwInput(snap: ClaimSnapshot): GwInput {
   };
 }
 
-function toFinalizePayload(outcome: GwOutcome) {
+export function toFinalizePayload(outcome: GwOutcome) {
   if (outcome.kind === "void") return { kind: "void", reason: outcome.reason };
 
   const nets = new Map<string, number>();
@@ -102,10 +119,9 @@ export async function settleGameweekContest(admin: Admin, contestId: string): Pr
   const claim = data as ClaimSnapshot | ClaimRefused;
   if (!claim?.claimed) return { contestId, outcome: "skipped", reason: claim?.reason ?? "not claimable" };
 
-  const input = toGwInput(claim);
   let outcome: GwOutcome;
   try {
-    outcome = settleGameweek(input);
+    outcome = settleGameweek(toGwInput(claim));
   } catch (e) {
     await admin.rpc("abort_gameweek_settlement", { p_contest_id: contestId, p_token: claim.token });
     const reason = e instanceof Error ? e.message : String(e);

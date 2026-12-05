@@ -27,9 +27,29 @@ export const picksSchema = z
     message: "duplicate fixture in picks",
   });
 
-/** Picks in the routine's snake_case shape. */
-export function toSqlPicks(picks: z.infer<typeof picksSchema>) {
-  return picks.map((p) => ({ fixture_id: p.fixtureId, pred_home: p.predHome, pred_away: p.predAway }));
+/**
+ * Star pick (lib/star-pick.ts): the starred fixture, or null for none. Optional in the body so a
+ * pre-deploy client still parses; the route always forwards the star protocol either way.
+ */
+export const starFixtureIdSchema = z.string().uuid().nullable().optional();
+
+/**
+ * Picks in the routine's snake_case shape. Every pick carries `is_star`, so the routine applies
+ * the Star pick rules: a star is refused before Gameweek 15 and REQUIRED from it (a body with no
+ * star for a GW15+ pot is refused by the routine with a message the player can act on).
+ */
+export function toSqlPicks(picks: z.infer<typeof picksSchema>, starFixtureId: string | null = null) {
+  return picks.map((p) => ({
+    fixture_id: p.fixtureId,
+    pred_home: p.predHome,
+    pred_away: p.predAway,
+    is_star: starFixtureId != null && p.fixtureId === starFixtureId,
+  }));
+}
+
+/** The star must be one of the submitted picks. */
+export function starIsAPick(picks: z.infer<typeof picksSchema>, starFixtureId: string | null | undefined) {
+  return starFixtureId == null || picks.some((p) => p.fixtureId === starFixtureId);
 }
 
 export function badRequest(message: string, extra?: Record<string, unknown>) {

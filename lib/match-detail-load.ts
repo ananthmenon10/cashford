@@ -6,6 +6,7 @@ import { matchStatusLabel } from "./contest-state";
 import type { LeagueRef } from "./matches-tab";
 import { MATCH_COPY } from "./match-copy";
 import { collapseGameweekFixtures } from "./gw-fixtures";
+import { starPickApplies } from "./star-pick";
 import {
   selectStandingsRow,
   type StandingsCacheRow,
@@ -132,12 +133,25 @@ export async function loadMatchDetail(
       ])
     : [{ data: [] }, { data: [] }];
   const entryIds = (entries ?? []).map((entry: any) => entry.id);
-  const { data: picks } = entryIds.length
-    ? await session
-        .from("gameweek_picks")
-        .select("entry_id,fixture_id,pred_home,pred_away")
-        .in("entry_id", entryIds)
-    : { data: [] };
+  // Star pick needs the gameweek number and the competition season. A failed read means no
+  // star (render and score exactly as before), never a guess.
+  const [{ data: picks }, { data: gameweekMeta }] = await Promise.all([
+    entryIds.length
+      ? session
+          .from("gameweek_picks")
+          .select("entry_id,fixture_id,pred_home,pred_away,is_star")
+          .in("entry_id", entryIds)
+      : Promise.resolve({ data: [] as any[] }),
+    session
+      .from("gameweeks")
+      .select("number,competitions(season)")
+      .eq("id", membership.gameweek_id)
+      .maybeSingle(),
+  ]);
+  const starPick = starPickApplies({
+    season: (one((gameweekMeta as any)?.competitions ?? null) as any)?.season ?? null,
+    gameweekNumber: (gameweekMeta as any)?.number ?? null,
+  });
   const pickByEntry = new Map(
     (picks ?? []).map((pick: any) => [
       `${pick.entry_id}:${pick.fixture_id}`,
@@ -172,6 +186,7 @@ export async function loadMatchDetail(
         ...(verdict(result, fixtureId)
           ? { verdict: verdict(result, fixtureId) }
           : {}),
+        ...(starPick && pick?.is_star === true ? { starred: true as const } : {}),
       }];
     });
 
@@ -220,6 +235,11 @@ export async function loadMatchDetail(
                 ...(result?.points != null ? { points: result.points } : {}),
                 ...(verdict(result, fixtureId)
                   ? { verdict: verdict(result, fixtureId) }
+                  : {}),
+                // Picks come from the session client, so RLS already hides another member's
+                // star before the deadline; `visible` keeps the UI rule explicit as well.
+                ...(starPick && visible && pick?.is_star === true
+                  ? { starred: true as const }
                   : {}),
               };
             }),
@@ -278,16 +298,19 @@ export async function loadMatchDetail(
           entry.status === "locked_in",
       )
     : [];
-  const engineEntries = selectedEntries.map((entry: any) => ({
-    userId: entry.user_id,
-    picks: (picks ?? [])
-      .filter((pick: any) => pick.entry_id === entry.id)
-      .map((pick: any) => ({
+  const engineEntries = selectedEntries.map((entry: any) => {
+    const entryPicks = (picks ?? []).filter((pick: any) => pick.entry_id === entry.id);
+    const star = entryPicks.find((pick: any) => pick.is_star === true)?.fixture_id ?? null;
+    return {
+      userId: entry.user_id,
+      picks: entryPicks.map((pick: any) => ({
         fixtureId: pick.fixture_id,
         predHome: pick.pred_home,
         predAway: pick.pred_away,
       })),
-  }));
+      ...(starPick && star ? { starFixtureId: star } : {}),
+    };
+  });
   const liveFixtures = collapseGameweekFixtures(
     (gameweekMemberships ?? []).map((row: any) => ({
       fixtureId: row.fixture_id,
@@ -317,6 +340,7 @@ export async function loadMatchDetail(
   ) => {
     if (!selectedContest) return null;
     const input = buildLiveInput({
+      starPick,
       entries: engineEntries,
       fixtures,
       stakeInr: selectedContest.stake_inr,
