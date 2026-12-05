@@ -8,7 +8,7 @@
 import { inr } from "@/components/ui";
 import { formatFriendlyDate } from "@/lib/datetime";
 import { ordinalCopy } from "@/lib/gw-copy";
-import type { WrappedCardKey, CompetitionKind, WrappedAwardKey, CompetitionFilter } from "@/lib/wrapped-cards";
+import type { WrappedCardKey, CompetitionKind, WrappedAwardKey, CompetitionFilter, TeaserHighlight } from "@/lib/wrapped-cards";
 import type { DeadlineBucket } from "@/lib/wrapped-view";
 
 const s = (n: number, one: string, many: string) => (n === 1 ? one : many);
@@ -515,25 +515,94 @@ export const WRAPPED_STATS_COPY = {
 
 // ── entry points ────────────────────────────────────────────────────────────────────────────
 
+type HighlightCopy = { [K in TeaserHighlight["key"]]: (v: Extract<TeaserHighlight, { key: K }>["value"]) => string };
+
+const TEASER_TITLE: Record<WrappedAwardKey, string> = {
+  oracle: "Oracle of the year",
+  maverick: "Maverick of the year",
+  banker: "Best return of the year",
+  lastMinute: "Last-minute merchant",
+  heartbreaker: "Heartbreaker of the year",
+  botBeater: "Bot Beater of the year",
+};
+
+const ENTRY_HIGHLIGHTS: HighlightCopy = {
+  net: ({ inr: amount }) => `${inr(amount)} on the year`,
+  rankMoney: () => "1st on money",
+  rankPoints: () => "1st on points",
+  titles: ({ count }) => `${count} titles won`,
+  title: ({ award }) => TEASER_TITLE[award],
+  exacts: ({ count }) => `${count} exact ${s(count, "score", "scores")}`,
+  exactRate: ({ rate }) => `Exact ${wrappedFmt.pct(rate)} of the time`,
+  points: ({ count }) => `${count} ${s(count, "point", "points")}`,
+  streak: ({ count }) => `${count} right in a row`,
+  daysOnTop: ({ count }) => `${count} ${s(count, "day", "days")} on top`,
+  pots: ({ count }) => `${count} ${s(count, "pot", "pots")} won`,
+  biggestPot: ({ inr: amount }) => `Took a ${wrappedFmt.amount(amount)} pot`,
+  bestRound: ({ inr: amount }) => `${inr(amount)} in one round`,
+  bestMonth: ({ inr: amount, month }) => `${inr(amount)} in ${MONTHS_LONG[Number(month.slice(5, 7)) - 1] ?? month}`,
+  upsets: ({ count }) => `${count} ${s(count, "upset", "upsets")} called`,
+  bot: ({ margin }) => `Beat the bot by ${margin}`,
+  solo: ({ count }) => `${count} ${s(count, "call", "calls")} nobody else got`,
+  bestRead: ({ team }) => `Read ${team} best`,
+  picks: ({ count }) => `${count} ${s(count, "pick", "picks")} made`,
+  fixtures: ({ count }) => `${count} ${s(count, "match", "matches")} called`,
+  rounds: ({ count }) => `${count} ${s(count, "round", "rounds")} played`,
+};
+
+type HeroCopy = { [K in TeaserHighlight["key"]]: (v: Extract<TeaserHighlight, { key: K }>["value"]) => { figure: string; label: string } };
+
+/** The hero: one big figure and a short label under it. Only ever a happy number. */
+const ENTRY_HERO: HeroCopy = {
+  net: ({ inr: amount }) => ({ figure: inr(amount), label: "up on the year" }),
+  rankMoney: ({ of }) => ({ figure: "1st", label: `on money, of ${of}` }),
+  rankPoints: ({ of }) => ({ figure: "1st", label: `on points, of ${of}` }),
+  titles: ({ count }) => ({ figure: String(count), label: "titles won" }),
+  title: ({ award }) => ({ figure: "1", label: TEASER_TITLE[award] }),
+  exacts: ({ count }) => ({ figure: String(count), label: `exact ${s(count, "score", "scores")} called` }),
+  exactRate: ({ rate }) => ({ figure: wrappedFmt.pct(rate), label: "of your calls exact" }),
+  points: ({ count }) => ({ figure: String(count), label: s(count, "point", "points") }),
+  streak: ({ count }) => ({ figure: String(count), label: "results right in a row" }),
+  daysOnTop: ({ count }) => ({ figure: String(count), label: `${s(count, "day", "days")} top of the league` }),
+  pots: ({ count }) => ({ figure: String(count), label: `${s(count, "pot", "pots")} won` }),
+  biggestPot: ({ inr: amount }) => ({ figure: wrappedFmt.amount(amount), label: "your biggest pot" }),
+  bestRound: ({ inr: amount }) => ({ figure: inr(amount), label: "your best single round" }),
+  bestMonth: ({ inr: amount, month }) => ({ figure: inr(amount), label: `in ${MONTHS_LONG[Number(month.slice(5, 7)) - 1] ?? month}, your best month` }),
+  upsets: ({ count }) => ({ figure: String(count), label: `${s(count, "upset", "upsets")} called` }),
+  bot: ({ margin }) => ({ figure: `+${margin}`, label: "points ahead of the bot" }),
+  solo: ({ count }) => ({ figure: String(count), label: `${s(count, "call", "calls")} nobody else got` }),
+  bestRead: ({ team }) => ({ figure: team, label: "your best-read team" }),
+  picks: ({ count }) => ({ figure: String(count), label: `${s(count, "pick", "picks")} made` }),
+  fixtures: ({ count }) => ({ figure: String(count), label: `${s(count, "match", "matches")} called` }),
+  rounds: ({ count }) => ({ figure: String(count), label: `${s(count, "round", "rounds")} played` }),
+};
+
 export const WRAPPED_ENTRY_COPY = {
   // The league-home teaser card (components/wrapped/entry/WrappedTeaserCard.tsx). The card
-  // renders the first headline and the first sub line; the others are alternates to swap in.
+  // renders the first headline; the others are alternates to swap in. The sub lines are the
+  // fallback when the viewer has no highlights to show.
   kicker: (league: string, year: number) => `${league} · ${year} Wrapped`,
   cards: (n: number) => `${n} ${s(n, "card", "cards")}`,
   headlines: [
     "Your year in one number:",
-    "The year, settled to the rupee:",
-    "Everything came down to this:",
+    "The number you'll want to bring up:",
+    "Your best one, to start:",
   ],
   subs: [
     "Who read the room. Who paid for it. Who called the 1–0 nobody else saw.",
     "Who was right, who was early, and who funded the whole thing.",
     "The calls, the near misses, the late goals and the bill at the end.",
   ],
+  /** The widest plausible hero figure, rendered invisibly to reserve its width. */
+  heroReserve: "+₹1,00,000",
+  highlights: ENTRY_HIGHLIGHTS,
+  highlight: (h: TeaserHighlight) => (ENTRY_HIGHLIGHTS[h.key] as (v: TeaserHighlight["value"]) => string)(h.value),
+  heroes: ENTRY_HERO,
+  hero: (h: TeaserHighlight) => (ENTRY_HERO[h.key] as (v: TeaserHighlight["value"]) => { figure: string; label: string })(h.value),
   cta: "Reveal it",
-  /** The card is one link; this is its accessible name (the redacted number is never in it). */
-  linkLabel: (league: string, year: number, cards: number) =>
-    `Reveal your ${year} Wrapped for ${league}. ${cards} ${s(cards, "card", "cards")}.`,
+  /** The card is one link; this is its accessible name (the hero and chips, never a loss). */
+  linkLabel: (league: string, year: number, stats: string[], cards: number) =>
+    `Your ${year} Wrapped for ${league}${stats.length ? `: ${stats.join(", ")}` : ""}. ${cards} ${s(cards, "card", "cards")}.`,
   // the dev preview (app/dev/wrapped/entry)
   devCompetition: "Premier League 2026/27",
 } as const;

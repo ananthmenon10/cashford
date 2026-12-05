@@ -2,7 +2,7 @@ import "server-only";
 import { randomBytes } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { WrappedResult, WrappedSnapshotPayload } from "@/lib/wrapped-view";
-import { entryTeaser, type WrappedEntryTeaser } from "@/lib/wrapped-cards";
+import { entryTeaser, teaserFromRow, TEASER_PATHS, type TeaserRow, type WrappedEntryTeaser } from "@/lib/wrapped-cards";
 import type { Scorer } from "./espn-summary";
 import { mapInsightsView } from "./espn-insights";
 import { collapseGameweekFixtures } from "./gw-fixtures";
@@ -1315,10 +1315,19 @@ export async function listWrappedMembers(
   return members.sort((a, b) => a.name.localeCompare(b.name) || a.userId.localeCompare(b.userId));
 }
 
+/** The teaser's one select: the small `entry` summary plus scalar JSON paths (TEASER_PATHS), never
+ * the whole ~100 KB payload. */
+export const WRAPPED_TEASER_SELECT = [
+  "user_id",
+  "entry:payload->entry",
+  ...Object.entries(TEASER_PATHS).map(([alias, path]) => `${alias}:payload->${path.join("->")}`),
+].join(", ");
+
 /**
- * RLS read for the league-home teaser card: the viewer's own snapshot row (one row, `payload`
- * only), reduced to the card's model (visible-card count + member names). Fails closed: any
- * error, a missing row or a malformed payload returns null and the league page renders no card.
+ * RLS read for the league-home teaser card: the viewer's own snapshot row, reduced by JSON-path
+ * selects to the card's model (card count, member names, year net, best stats). Fails closed:
+ * any error, a missing row, a malformed entry or a missing net returns null and the league page
+ * renders no card. Works on snapshots generated before the teaser grew (no regeneration needed).
  */
 export async function loadWrappedTeaser(
   supabase: CashfordClient,
@@ -1327,28 +1336,27 @@ export async function loadWrappedTeaser(
   userId: string,
 ): Promise<WrappedEntryTeaser | null> {
   try {
-    // Egress: only the small `entry` object leaves the database, never the whole snapshot.
     const query = await supabase
       .from("wrapped_snapshots")
-      .select("user_id, entry:payload->entry")
+      .select(WRAPPED_TEASER_SELECT)
       .eq("league_id", leagueId)
       .eq("year", year)
       .eq("user_id", userId)
       .maybeSingle();
     if (query.error || !query.data) return null;
-    const row = query.data as { user_id?: unknown; entry?: unknown };
+    const row = query.data as TeaserRow & { user_id?: unknown; entry?: unknown };
     if (row.user_id !== userId) return null;
     const entry = row.entry as { cards?: unknown; members?: unknown } | null;
     if (!entry || typeof entry !== "object") return null;
     const cards = entry.cards;
     if (typeof cards !== "number" || !Number.isInteger(cards) || cards <= 0) return null;
     if (!Array.isArray(entry.members)) return null;
-    const members: WrappedEntryTeaser["members"] = [];
+    const members: { userId: string; name: string }[] = [];
     for (const member of entry.members as { userId?: unknown; name?: unknown }[]) {
       if (!member || typeof member.userId !== "string" || typeof member.name !== "string") return null;
-      members.push({ userId: member.userId, name: member.name, isViewer: member.userId === userId });
+      members.push({ userId: member.userId, name: member.name });
     }
-    return { cards, members };
+    return teaserFromRow(row, userId, cards, members);
   } catch {
     return null;
   }

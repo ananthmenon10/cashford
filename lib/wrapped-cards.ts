@@ -629,22 +629,283 @@ export function visibleCards(p: WrappedSnapshotPayload): WrappedCardKey[] {
 // ── league-home entry teaser ────────────────────────────────────────────────────────────────
 
 /**
- * What the league-home teaser card may show before the story opens: how many cards the viewer's
- * story has and who is in it. Deliberately no numbers from the year itself — the card redacts
- * the net, so the model never carries it. Null when the story would have no cards to show.
+ * What the league-home teaser card shows before the story opens: how many cards the viewer's
+ * story has, who is in it, and only HAPPY numbers — a hero stat (revealed after a one-off
+ * shimmer) plus up to three highlights, all chosen from what this person was best at. The year
+ * net is a candidate only when it is positive; a negative net never enters the model, so it can
+ * never reach the DOM. Null when the story would have no cards to show.
+ *
+ * Production reads this from a narrow JSON-path select (lib/wrapped-load.ts loadWrappedTeaser);
+ * the dev preview and the tests derive it from a full payload. Both go through the same
+ * TEASER_PATHS → teaserFieldsFromRow → pickTeaser pipeline, so they cannot drift.
  */
 export type WrappedEntryTeaser = {
   cards: number;
   members: { userId: string; name: string; isViewer: boolean }[];
+  hero: TeaserHighlight | null;
+  highlights: TeaserHighlight[];
 };
+
+/** Scalar (or small) snapshot fields the teaser reads, as `alias → path under payload`. Never a
+ * large branch (no room.race, monthlyForm, totals.byMonth…): the league page must stay cheap. */
+export const TEASER_PATHS = {
+  net: ["person", "headline", "netInr"],
+  memberCount: ["person", "headline", "memberCount"],
+  rankNet: ["person", "headline", "rankByNet"],
+  rankPoints: ["person", "headline", "rankByPoints"],
+  points: ["person", "headline", "points"],
+  picks: ["person", "headline", "picks"],
+  fixtures: ["person", "headline", "fixturesCovered"],
+  rounds: ["person", "headline", "roundsEntered"],
+  exacts: ["person", "totals", "year", "exacts"],
+  exactRate: ["person", "totals", "year", "exactRate"],
+  streak: ["person", "arc", "runs", "longestResultStreak", "length"],
+  daysOnTop: ["person", "arc", "daysOnTop"],
+  bestMonth: ["person", "arc", "bestMonth"],
+  potsWon: ["person", "money", "potRecord", "won"],
+  biggestPot: ["person", "money", "potRecord", "biggestPotWon", "potInr"],
+  bestRound: ["person", "money", "bestRound", "netInr"],
+  upsets: ["person", "odds", "upsetsCalled"],
+  botMargin: ["person", "odds", "botTest", "margin"],
+  bestRead: ["person", "teams", "bestRead"],
+  solo: ["room", "soloCalls"],
+  awards: ["room", "awards"],
+} as const satisfies Record<string, readonly string[]>;
+
+export type TeaserRow = Partial<Record<keyof typeof TEASER_PATHS, unknown>>;
+
+/** Walk the same paths over a full payload (what PostgREST does in the database). */
+export function teaserRowFromPayload(p: WrappedSnapshotPayload): TeaserRow {
+  const row: TeaserRow = {};
+  for (const [alias, path] of Object.entries(TEASER_PATHS) as [keyof typeof TEASER_PATHS, readonly string[]][]) {
+    let v: unknown = p;
+    for (const key of path) v = v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>)[key] : null;
+    row[alias] = v ?? null;
+  }
+  return row;
+}
+
+/** The flat, all-optional input to pickTeaser. */
+export type TeaserFields = {
+  netInr?: number | null;
+  memberCount?: number | null;
+  rankByNet?: number | null;
+  rankByPoints?: number | null;
+  points?: number | null;
+  picks?: number | null;
+  fixturesCovered?: number | null;
+  roundsEntered?: number | null;
+  exacts?: number | null;
+  exactRate?: number | null;
+  longestResultStreak?: number | null;
+  daysOnTop?: number | null;
+  bestMonth?: { month: string; netInr: number } | null;
+  potsWon?: number | null;
+  biggestPotInr?: number | null;
+  bestRoundInr?: number | null;
+  upsetsCalled?: number | null;
+  botMargin?: number | null;
+  bestRead?: { name: string; picks: number; pointsPerPick: number } | null;
+  soloRight?: number | null;
+  titles?: WrappedAwardKey[];
+};
+
+/** Numbers may arrive as numbers, numeric strings or null. */
+function num(v: unknown): number | null {
+  if (typeof v === "number") return Number.isFinite(v) ? v : null;
+  if (typeof v === "string" && v.trim() !== "") {
+    const n = Number(v);
+    return Number.isFinite(n) ? n : null;
+  }
+  return null;
+}
+
+function obj(v: unknown): Record<string, unknown> | null {
+  return v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : null;
+}
+
+/** Defensive coercion of a teaser row; every field is optional. */
+export function teaserFieldsFromRow(row: TeaserRow, userId: string): TeaserFields {
+  const bm = obj(row.bestMonth);
+  const bmNet = num(bm?.netInr);
+  const read = obj(row.bestRead);
+  const readName = typeof read?.name === "string" && read.name.trim() ? read.name.trim() : null;
+  const readPicks = num(read?.picks);
+  const readPpp = num(read?.pointsPerPick);
+  const solo = obj(obj(row.solo)?.[userId]);
+  const awards = obj(row.awards);
+  return {
+    netInr: num(row.net),
+    memberCount: num(row.memberCount),
+    rankByNet: num(row.rankNet),
+    rankByPoints: num(row.rankPoints),
+    points: num(row.points),
+    picks: num(row.picks),
+    fixturesCovered: num(row.fixtures),
+    roundsEntered: num(row.rounds),
+    exacts: num(row.exacts),
+    exactRate: num(row.exactRate),
+    longestResultStreak: num(row.streak),
+    daysOnTop: num(row.daysOnTop),
+    bestMonth: bm && typeof bm.month === "string" && bmNet != null ? { month: bm.month, netInr: bmNet } : null,
+    potsWon: num(row.potsWon),
+    biggestPotInr: num(row.biggestPot),
+    bestRoundInr: num(row.bestRound),
+    upsetsCalled: num(row.upsets),
+    botMargin: num(row.botMargin),
+    bestRead: readName && readPicks != null && readPpp != null ? { name: readName, picks: readPicks, pointsPerPick: readPpp } : null,
+    soloRight: num(solo?.onlyRight),
+    titles: WRAPPED_AWARD_KEYS.filter((k) => obj(awards?.[k])?.userId === userId),
+  };
+}
+
+export type TeaserHighlight =
+  | { key: "net"; value: { inr: number } }
+  | { key: "rankMoney"; value: { rank: 1; of: number } }
+  | { key: "rankPoints"; value: { rank: 1; of: number } }
+  | { key: "titles"; value: { count: number } }
+  | { key: "title"; value: { award: WrappedAwardKey } }
+  | { key: "exacts"; value: { count: number } }
+  | { key: "exactRate"; value: { rate: number } }
+  | { key: "points"; value: { count: number } }
+  | { key: "streak"; value: { count: number } }
+  | { key: "daysOnTop"; value: { count: number } }
+  | { key: "pots"; value: { count: number } }
+  | { key: "biggestPot"; value: { inr: number } }
+  | { key: "bestRound"; value: { inr: number } }
+  | { key: "bestMonth"; value: { inr: number; month: string } }
+  | { key: "upsets"; value: { count: number } }
+  | { key: "bot"; value: { margin: number } }
+  | { key: "solo"; value: { count: number } }
+  | { key: "bestRead"; value: { team: string } }
+  | { key: "picks"; value: { count: number } }
+  | { key: "fixtures"; value: { count: number } }
+  | { key: "rounds"; value: { count: number } };
+
+export type TeaserHighlightKey = TeaserHighlight["key"];
+
+/** Keys that can be the hero: a single number with a short label under it. A title or a team
+ * name is a chip, never the hero. */
+export const TEASER_HERO_KEYS: readonly TeaserHighlightKey[] = [
+  "net", "rankMoney", "rankPoints", "titles", "exacts", "exactRate", "points", "streak", "daysOnTop",
+  "pots", "biggestPot", "bestRound", "bestMonth", "upsets", "bot", "solo", "picks", "fixtures", "rounds",
+];
+
+/** A single title sits in the group of the stat it rewards, so "Oracle of the year" never
+ * appears beside "38 exact scores". */
+const TITLE_GROUP: Record<WrappedAwardKey, string> = {
+  oracle: "exacts",
+  maverick: "solo",
+  banker: "money",
+  lastMinute: "habits",
+  heartbreaker: "drama",
+  botBeater: "bot",
+};
+const STRONG_TITLES: readonly WrappedAwardKey[] = ["oracle", "botBeater", "maverick", "banker"];
+
+const posInt = (n: number | null | undefined): n is number => typeof n === "number" && Number.isFinite(n) && n >= 1;
+const whole = (n: number) => Math.round(n);
+
+type Scored = { h: TeaserHighlight; group: string; score: number };
+
+/**
+ * Every HAPPY candidate for this person, best first. Each passes a positive gate (a count ≥ 1,
+ * rupees > 0, a margin ahead, a title held, 1st place) and scores 0–100 for how good or striking
+ * it is for THIS person. Never a candidate: a null, a zero, a negative (net in the red, behind
+ * the bot), a worst-of stat, a 2nd/last place. Participation counts (picks, matches, rounds)
+ * score lowest: they exist so even a member last on everything still gets a hero and chips.
+ * Ties break on the fixed order below (deterministic).
+ */
+export function teaserCandidates(f: TeaserFields): Scored[] {
+  const out: Scored[] = [];
+  const add = (h: TeaserHighlight, group: string, score: number) => out.push({ h, group, score });
+  const of = posInt(f.memberCount) ? whole(f.memberCount) : 0;
+
+  if (posInt(f.netInr)) add({ key: "net", value: { inr: whole(f.netInr) } }, "net", f.rankByNet === 1 ? 101 : 70 + Math.min(26, f.netInr / 250));
+
+  const titles = [...new Set(f.titles ?? [])].filter((k) => (WRAPPED_AWARD_KEYS as readonly string[]).includes(k));
+  if (titles.length >= 2) add({ key: "titles", value: { count: titles.length } }, "titles", 96 + titles.length);
+  else if (titles.length === 1) {
+    const award = titles[0];
+    add({ key: "title", value: { award } }, TITLE_GROUP[award], STRONG_TITLES.includes(award) ? 88 : 52);
+  }
+
+  if (of >= 2 && f.rankByNet === 1) add({ key: "rankMoney", value: { rank: 1, of } }, "rank", 100);
+  if (of >= 2 && f.rankByPoints === 1) add({ key: "rankPoints", value: { rank: 1, of } }, "rank", 92);
+
+  if (posInt(f.daysOnTop)) add({ key: "daysOnTop", value: { count: whole(f.daysOnTop) } }, "days", 40 + Math.min(35, f.daysOnTop / 4));
+  if (posInt(f.botMargin)) add({ key: "bot", value: { margin: whole(f.botMargin) } }, "bot", 50 + Math.min(30, f.botMargin));
+  if (posInt(f.exacts)) add({ key: "exacts", value: { count: whole(f.exacts) } }, "exacts", 30 + Math.min(42, f.exacts * 1.1));
+  if (typeof f.exactRate === "number" && f.exactRate >= 0.15 && f.exactRate <= 1) {
+    add({ key: "exactRate", value: { rate: f.exactRate } }, "exacts", Math.min(65, 40 + (f.exactRate - 0.15) * 200));
+  }
+  if (posInt(f.longestResultStreak) && f.longestResultStreak >= 2) {
+    add({ key: "streak", value: { count: whole(f.longestResultStreak) } }, "streak", 30 + Math.min(40, f.longestResultStreak * 3));
+  }
+  if (posInt(f.upsetsCalled)) add({ key: "upsets", value: { count: whole(f.upsetsCalled) } }, "upsets", 35 + Math.min(30, f.upsetsCalled / 2));
+  if (posInt(f.soloRight)) add({ key: "solo", value: { count: whole(f.soloRight) } }, "solo", 35 + Math.min(25, f.soloRight));
+  if (posInt(f.potsWon)) add({ key: "pots", value: { count: whole(f.potsWon) } }, "pots", 38 + Math.min(30, f.potsWon * 5));
+  if (f.bestMonth && posInt(f.bestMonth.netInr) && /^\d{4}-\d{2}$/.test(f.bestMonth.month)) {
+    add({ key: "bestMonth", value: { inr: whole(f.bestMonth.netInr), month: f.bestMonth.month } }, "money", 30 + Math.min(25, f.bestMonth.netInr / 100));
+  }
+  if (posInt(f.biggestPotInr)) add({ key: "biggestPot", value: { inr: whole(f.biggestPotInr) } }, "money", 28 + Math.min(20, f.biggestPotInr / 100));
+  if (posInt(f.bestRoundInr)) add({ key: "bestRound", value: { inr: whole(f.bestRoundInr) } }, "money", 25 + Math.min(20, f.bestRoundInr / 100));
+  if (f.bestRead && f.bestRead.picks >= 3 && f.bestRead.pointsPerPick >= 1.5) add({ key: "bestRead", value: { team: f.bestRead.name } }, "teams", 30);
+  if (posInt(f.points)) add({ key: "points", value: { count: whole(f.points) } }, "points", 20);
+  if (posInt(f.fixturesCovered)) add({ key: "fixtures", value: { count: whole(f.fixturesCovered) } }, "fixtures", 8);
+  if (posInt(f.picks)) add({ key: "picks", value: { count: whole(f.picks) } }, "picks", 6);
+  if (posInt(f.roundsEntered)) add({ key: "rounds", value: { count: whole(f.roundsEntered) } }, "rounds", 5);
+
+  return out.map((c, i) => ({ ...c, i })).sort((a, b) => b.score - a.score || a.i - b.i).map(({ i: _i, ...c }) => c);
+}
+
+/**
+ * The hero (the best heroable candidate) and up to `max` highlights after it, one per group:
+ * a single rank stat, a single extra money stat, never the hero's stat twice.
+ */
+export function pickTeaser(f: TeaserFields, max = 3): { hero: TeaserHighlight | null; highlights: TeaserHighlight[] } {
+  const ranked = teaserCandidates(f);
+  const heroAt = ranked.findIndex((c) => TEASER_HERO_KEYS.includes(c.h.key));
+  const hero = heroAt >= 0 ? ranked[heroAt] : null;
+  const used = new Set<string>(hero ? [hero.group] : []);
+  const highlights: TeaserHighlight[] = [];
+  for (const c of ranked) {
+    if (highlights.length >= max) break;
+    if (c === hero || used.has(c.group)) continue;
+    used.add(c.group);
+    highlights.push(c.h);
+  }
+  return { hero: hero?.h ?? null, highlights };
+}
+
+/** The (up to three) highlight chips shown under the hero. */
+export function pickTeaserHighlights(f: TeaserFields, max = 3): TeaserHighlight[] {
+  return pickTeaser(f, max).highlights;
+}
+
+/** The teaser from a coerced row (shared by the loader and entryTeaser). Null on a row with no
+ * net at all (a malformed snapshot), never because the net is negative. */
+export function teaserFromRow(
+  row: TeaserRow,
+  userId: string,
+  cards: number,
+  members: { userId: string; name: string }[],
+): WrappedEntryTeaser | null {
+  const fields = teaserFieldsFromRow(row, userId);
+  if (fields.netInr == null || !Number.isInteger(cards) || cards <= 0) return null;
+  const { hero, highlights } = pickTeaser(fields);
+  return {
+    cards,
+    members: members.map((m) => ({ userId: m.userId, name: m.name, isViewer: m.userId === userId })),
+    hero,
+    highlights,
+  };
+}
 
 export function entryTeaser(p: WrappedSnapshotPayload): WrappedEntryTeaser | null {
   const cards = visibleCards(p).length;
   if (cards === 0) return null;
-  return {
-    cards,
-    members: p.room.members.map((m) => ({ userId: m.userId, name: m.name, isViewer: m.userId === p.userId })),
-  };
+  return teaserFromRow(teaserRowFromPayload(p), p.userId, cards, p.room.members);
 }
 
 /** Hash ↔ position: "#3" (1-based) or "#bottom-line"; falls back to the first card. */
