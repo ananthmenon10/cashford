@@ -220,6 +220,8 @@ export type FixtureRowView = {
         leagues: LeagueRef[];
         points: number;
         verdict?: "exact" | "result" | "miss";
+        /** Star pick on this match in every listed league (points already doubled). */
+        starred?: true;
       }
     | {
         kind: "varies";
@@ -228,6 +230,7 @@ export type FixtureRowView = {
           league: LeagueRef;
           points: number;
           verdict?: "exact" | "result" | "miss";
+          starred?: true;
         }>;
   };
 };

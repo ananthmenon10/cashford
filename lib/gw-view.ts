@@ -26,8 +26,9 @@ import {
   type GameweekAccess,
 } from "./gw-resolve-app";
 import { compareFixtureKickoff } from "./fixture-order";
-import { buildPointGrid } from "./point-grid";
+import { buildPointGrid, pointGridSnapshotFromResult } from "./point-grid";
 import { MATCH_COPY } from "./match-copy";
+import { starFixtureIdFromRows, starPickApplies } from "./star-pick";
 
 export type GameweekContestCandidate = {
   gwNumber: number;
@@ -190,12 +191,18 @@ export type GameweekViewDTO = {
     status: "entered" | "needs_update" | "locked_in" | "invalid";
   } | null;
   viewerPicks: { fixtureId: string; predHome: number; predAway: number }[];
+  /** Star pick is in force for this gameweek (lib/star-pick.ts). False ⇒ render exactly as before. */
+  starPick?: boolean;
+  /** The viewer's own Star pick (always visible to them), or null. Only set when starPick. */
+  viewerStarFixtureId?: string | null;
   revealedPicks: {
     userId: string;
     name: string | null;
     fixtureId: string;
     predHome: number;
     predAway: number;
+    /** Post-deadline only (the reveal query never runs before it), and only when starPick. */
+    isStar?: true;
   }[];
   standings: GameweekStanding[];
   result: {
@@ -236,19 +243,7 @@ function gridName(entry: any, names: ReadonlyMap<string, string>): string {
 }
 
 function gridSnapshot(result: any) {
-  const cells: Record<string, { points: 0 | 1 | 3 | null; verdict: "exact" | "result" | "miss" | "void" | null }> = {};
-  for (const row of Array.isArray(result?.per_fixture) ? result.per_fixture : []) {
-    if (!row?.fixtureId) continue;
-    const points = row.pts === 0 || row.pts === 1 || row.pts === 3 ? row.pts : null;
-    const verdict = row.verdict === "exact" || row.verdict === "result" || row.verdict === "miss" || row.verdict === "void"
-      ? row.verdict
-      : null;
-    cells[row.fixtureId] = { points, verdict };
-  }
-  return {
-    totalPoints: typeof result?.points === "number" ? result.points : result?.points == null ? null : Number(result.points),
-    cells,
-  };
+  return pointGridSnapshotFromResult(result);
 }
 
 function fail(error: { message?: string } | null, context: string) {
@@ -270,7 +265,7 @@ export async function loadLeagueIdentity(
   const participationQuery = await supabase
     .from("league_competitions")
     .select(
-      "competition_id, status, joined_at, eligible_from_gameweek_id, competitions!inner(id, name, slug, format, status)",
+      "competition_id, status, joined_at, eligible_from_gameweek_id, competitions!inner(id, name, slug, format, status, season)",
     )
     .eq("league_id", leagueQuery.data.id)
     .order("joined_at", { ascending: false });
@@ -515,7 +510,7 @@ export async function loadGameweekView(
     liveContestIds.length
       ? admin
           .from("gameweek_picks")
-          .select("entry_id, fixture_id, pred_home, pred_away, gameweek_entries!gameweek_picks_entry_id_fkey!inner(gameweek_contest_id)")
+          .select("entry_id, fixture_id, pred_home, pred_away, is_star, gameweek_entries!gameweek_picks_entry_id_fkey!inner(gameweek_contest_id)")
           .in("gameweek_entries.gameweek_contest_id", liveContestIds)
       : Promise.resolve({ data: [], error: null }),
   ]);
@@ -564,7 +559,12 @@ export async function loadGameweekView(
     const liveMatchCount = liveMatchCountForContest(contest, gameweekById, fixtureRowsByGameweek);
     if (liveMatchCount === 0) continue;
 
+    const contestStarPick = starPickApplies({
+      season: participation.competitionSeason,
+      gameweekNumber: gameweek.number,
+    });
     const live = provisionalGameweek({
+      starPick: contestStarPick,
       entries: (entriesByContest.get(contest.id) ?? [])
         .filter((entry) => entry.status === "locked_in")
         .map((entry) => ({
@@ -574,6 +574,9 @@ export async function loadGameweekView(
             predHome: pick.pred_home,
             predAway: pick.pred_away,
           })),
+          ...(contestStarPick
+            ? { starFixtureId: starFixtureIdFromRows(picksByEntry.get(entry.id)) }
+            : {}),
         })),
       fixtures: fixtureRows
         .filter((row) => row.state === "active" || row.state === "void")
@@ -711,6 +714,8 @@ export async function loadGameweekView(
       fixtures: [],
       viewerEntry: null,
       viewerPicks: [],
+      starPick: false,
+      viewerStarFixtureId: null,
       revealedPicks: [],
       standings: [],
       result: null,
@@ -773,7 +778,7 @@ export async function loadGameweekView(
   const viewerPicksQuery = viewerEntry
     ? await supabase
         .from("gameweek_picks")
-        .select("fixture_id, pred_home, pred_away")
+        .select("fixture_id, pred_home, pred_away, is_star")
         .eq("entry_id", viewerEntry.id)
     : { data: [], error: null };
   fail(viewerPicksQuery.error, "viewer-picks");
@@ -926,7 +931,7 @@ export async function loadGameweekView(
     : await supabase
         .from("gameweek_picks")
         .select(
-          "entry_id, fixture_id, pred_home, pred_away, gameweek_entries!gameweek_picks_entry_id_fkey!inner(user_id, gameweek_contest_id)",
+          "entry_id, fixture_id, pred_home, pred_away, is_star, gameweek_entries!gameweek_picks_entry_id_fkey!inner(user_id, gameweek_contest_id)",
         )
         .eq("gameweek_entries.gameweek_contest_id", contest.id);
   fail(revealQuery.error, "revealed-picks");
@@ -958,7 +963,13 @@ export async function loadGameweekView(
     }
   }
 
-  const gridPicksByEntry = new Map<string, { fixtureId: string; predHome: number; predAway: number }[]>();
+  // Star pick: only for gameweeks that have it. The reveal query above never runs before the
+  // deadline, so other members' stars cannot reach this DTO early.
+  const starPick = starPickApplies({
+    season: participation.competitionSeason,
+    gameweekNumber: gameweek.number,
+  });
+  const gridPicksByEntry = new Map<string, { fixtureId: string; predHome: number; predAway: number; isStar?: true }[]>();
   for (const pick of (revealQuery.data ?? []) as any[]) {
     if (!pick.entry_id) continue;
     const rows = gridPicksByEntry.get(pick.entry_id) ?? [];
@@ -966,6 +977,7 @@ export async function loadGameweekView(
       fixtureId: pick.fixture_id,
       predHome: pick.pred_home,
       predAway: pick.pred_away,
+      ...(starPick && pick.is_star === true ? { isStar: true as const } : {}),
     });
     gridPicksByEntry.set(pick.entry_id, rows);
   }
@@ -975,6 +987,7 @@ export async function loadGameweekView(
         leagueName: identity.league.name,
         gameweekNumber: gameweek.number,
         viewerId: userId,
+        starPick,
         mode: ["CL5", "CL6", "CL7", "CL8"].includes(lifecycle) ? "settled" : "live",
         entries: entries.map((entry) => ({
           entryId: entry.id,
@@ -1009,6 +1022,7 @@ export async function loadGameweekView(
       string,
       { fixtureId: string; predHome: number; predAway: number }[]
     >();
+    const starByUser = new Map<string, string>();
     for (const pick of pickRows) {
       const entry = one<any>(pick.gameweek_entries);
       if (!entry?.user_id) continue;
@@ -1019,13 +1033,16 @@ export async function loadGameweekView(
         predAway: pick.pred_away,
       });
       picksByUser.set(entry.user_id, current);
+      if (starPick && pick.is_star === true) starByUser.set(entry.user_id, pick.fixture_id);
     }
     const live = provisionalGameweek({
+      starPick,
       entries: entries
         .filter((entry) => entry.status === "locked_in")
         .map((entry) => ({
           userId: entry.user_id,
           picks: picksByUser.get(entry.user_id) ?? [],
+          ...(starByUser.has(entry.user_id) ? { starFixtureId: starByUser.get(entry.user_id) } : {}),
         })),
       fixtures: fixtures.map((fixture) => ({
         fixtureId: fixture.fixtureId,
@@ -1121,6 +1138,8 @@ export async function loadGameweekView(
       predHome: pick.pred_home,
       predAway: pick.pred_away,
     })),
+    starPick,
+    viewerStarFixtureId: starPick ? starFixtureIdFromRows(viewerPicksQuery.data as any[]) : null,
     revealedPicks: (revealQuery.data ?? []).map((pick: any) => {
       const userId = one<any>(pick.gameweek_entries)?.user_id ?? "";
       return {
@@ -1129,6 +1148,7 @@ export async function loadGameweekView(
         fixtureId: pick.fixture_id,
         predHome: pick.pred_home,
         predAway: pick.pred_away,
+        ...(starPick && pick.is_star === true ? { isStar: true as const } : {}),
       };
     }),
     standings,

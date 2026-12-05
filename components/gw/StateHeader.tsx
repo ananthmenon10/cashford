@@ -3,6 +3,7 @@ import {
   C1,
   C2Prefix,
   C4,
+  C4Star,
   C6,
   C10,
   C11,
@@ -67,7 +68,7 @@ export function StateHeader({ view }: { view: GameweekViewDTO }) {
     (fixture) => fixture.state === "active",
   ).length;
   let title = C1(number);
-  let body = C4(activeFixtureCount);
+  let body = view.starPick ? C4Star(activeFixtureCount) : C4(activeFixtureCount);
 
   if (view.viewerParticipation === "VP0") {
     title = C65(view.viewerEligibleFromGameweekNumber ?? number + 1);

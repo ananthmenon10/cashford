@@ -20,6 +20,7 @@ export function buildLiveInput(input: {
   entries: Entry[];
   fixtures: LiveFixture[];
   stakeInr: number;
+  starPick?: boolean;
 }): GwInput | null {
   const results: FixtureResult[] = [];
   for (const fixture of input.fixtures) {
@@ -41,7 +42,15 @@ export function buildLiveInput(input: {
     }
   }
   if (!results.some((result) => result.state === "final")) return null;
-  return { entries: input.entries, results, stakeInr: input.stakeInr };
+  if (input.starPick === true) {
+    return { entries: input.entries, results, stakeInr: input.stakeInr, starPick: true };
+  }
+  // Pre-cut-over: strip any star so the engine input is exactly what it was before Star pick.
+  return {
+    entries: input.entries.map(({ starFixtureId: _star, ...entry }) => entry),
+    results,
+    stakeInr: input.stakeInr,
+  };
 }
 
 export function liveMoney(input: GwInput) {

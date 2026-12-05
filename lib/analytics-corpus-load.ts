@@ -35,7 +35,8 @@ export type CorpusEntryResult = {
   perFixture: {
     fixtureId: string;
     verdict: "exact" | "result" | "miss" | "void";
-    pts: 0 | 1 | 3;
+    // 0 | 1 | 3, or 0 | 2 | 6 on a Star pick row (lib/star-pick.ts).
+    pts: 0 | 1 | 2 | 3 | 6;
   }[];
 };
 
@@ -100,7 +101,7 @@ function parsedPerFixture(value: unknown): CorpusEntryResult["perFixture"] | nul
       typeof item !== "object" ||
       typeof (item as any).fixtureId !== "string" ||
       !VERDICTS.has((item as any).verdict) ||
-      ![0, 1, 3].includes((item as any).pts)
+      ![0, 1, 2, 3, 6].includes((item as any).pts)
     ) {
       return null;
     }

@@ -1,4 +1,5 @@
-import { GW_UI_COPY } from "@/lib/gw-copy";
+import { GW_UI_COPY, STAR_PICK_COPY } from "@/lib/gw-copy";
+import { StarIcon } from "./StarIcon";
 import type { GameweekViewDTO } from "@/lib/gw-view";
 import { LocalTime } from "@/components/LocalTime";
 
@@ -44,6 +45,11 @@ export function FixtureRow({
             >
               <span className="min-w-0 max-w-[8rem] truncate font-sans">{pick.name || "—"}</span>
               <span className="shrink-0 font-mono tabular">{pick.predHome}–{pick.predAway}</span>
+              {pick.isStar ? (
+                <span data-star-pick="true" aria-label={STAR_PICK_COPY.name} className="text-cs2-green">
+                  <StarIcon size={10} />
+                </span>
+              ) : null}
             </span>
           ))}
         </div>

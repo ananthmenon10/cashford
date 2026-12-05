@@ -11,12 +11,14 @@ export type LeagueParticipationRow = {
     slug: string;
     format: CompetitionFormat;
     status: string;
+    season?: string | null;
   } | {
     id: string;
     name: string;
     slug: string;
     format: CompetitionFormat;
     status: string;
+    season?: string | null;
   }[];
 };
 
@@ -26,6 +28,8 @@ export type ResolvedLeagueParticipation = {
   competitionId?: string;
   competitionName?: string;
   competitionSlug?: string;
+  /** e.g. "2026-27" — keys the Star pick cut-over (lib/star-pick.ts). Absent ⇒ no star. */
+  competitionSeason?: string | null;
   eligibleFromGameweekId?: string | null;
 };
 
@@ -54,6 +58,7 @@ export function resolveLeagueParticipation(
     competitionId,
     competitionName: competition?.name ?? competitionId,
     competitionSlug: competition?.slug ?? competitionId,
+    ...(competition?.season ? { competitionSeason: competition.season } : {}),
     format: rawFormat === "league" ? "gameweek" : rawFormat,
     eligibleFromGameweekId: chosen.eligible_from_gameweek_id ?? null,
   };

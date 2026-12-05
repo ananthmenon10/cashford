@@ -21,6 +21,7 @@ const SAMPLE_CALLS: Record<string, unknown[]> = {
   C2: ["Sat 3 Feb, 4:00 pm IST"],
   C3: [100],
   C4: [10],
+  C4Star: [10],
   C5: [200, 3, 6],
   C5b: [200, 7, 10],
   C6: [24],

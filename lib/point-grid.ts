@@ -1,11 +1,17 @@
 import { sortFixturesByKickoff } from "./fixture-order";
+import { STAR_PICK_MULTIPLIER } from "./star-pick";
 
 export type PointGridVerdict = "exact" | "result" | "miss" | "void";
 
+/** 0 | 1 | 3 normally; a Star pick doubles to 0 | 2 | 6. */
+export type PointGridPoints = 0 | 1 | 2 | 3 | 6;
+
 export type PointGridCell = {
   pick: [number, number] | null;
-  points: 0 | 1 | 3 | null;
+  points: PointGridPoints | null;
   verdict: PointGridVerdict | null;
+  /** Star pick cell (only in a Star pick gameweek). With verdict "void" the star was lost. */
+  starred?: true;
 };
 
 export type PointGridFixture = {
@@ -42,12 +48,15 @@ export type PointGridView = {
   viewerId: string;
   entrants: PointGridEntrant[];
   rows: PointGridRow[];
+  /** Present (true) only for a Star pick gameweek: the grid shows stars and the key line. */
+  starPick?: true;
 };
 
 export type PointGridPick = {
   fixtureId: string;
   predHome: number;
   predAway: number;
+  isStar?: boolean;
 };
 
 export type PointGridEntry = {
@@ -64,8 +73,9 @@ export type PointGridFixtureInput = PointGridFixture & {
 };
 
 export type PointGridSnapshotCell = {
-  points?: 0 | 1 | 3 | null;
+  points?: PointGridPoints | null;
   verdict?: PointGridVerdict | null;
+  starred?: boolean;
 };
 
 export type PointGridSnapshot = {
@@ -78,6 +88,8 @@ export type PointGridInput = {
   leagueName: string;
   gameweekNumber: number;
   viewerId: string;
+  /** Star pick in force (lib/star-pick.ts). Absent/false: the grid is exactly as before. */
+  starPick?: boolean;
   mode: "live" | "settled";
   entries: PointGridEntry[];
   fixtures: PointGridFixtureInput[];
@@ -86,10 +98,33 @@ export type PointGridInput = {
 
 type Grade = Pick<PointGridCell, "points" | "verdict">;
 
+const POINTS = new Set<number>([0, 1, 2, 3, 6]);
+
+/**
+ * One stored gameweek_entry_results row → the grid's settled snapshot. Shared by every loader
+ * so a doubled (2/6) or starred row is read the same way everywhere.
+ */
+export function pointGridSnapshotFromResult(result: any): PointGridSnapshot {
+  const cells: Record<string, PointGridSnapshotCell> = {};
+  for (const row of Array.isArray(result?.per_fixture) ? result.per_fixture : []) {
+    if (!row?.fixtureId) continue;
+    const points = POINTS.has(row.pts) ? (row.pts as PointGridPoints) : null;
+    const verdict = row.verdict === "exact" || row.verdict === "result" || row.verdict === "miss" || row.verdict === "void"
+      ? row.verdict
+      : null;
+    cells[row.fixtureId] = row.starred === true ? { points, verdict, starred: true } : { points, verdict };
+  }
+  return {
+    totalPoints: typeof result?.points === "number" ? result.points : result?.points == null ? null : Number(result.points),
+    cells,
+  };
+}
+
 const sign = (value: number): -1 | 0 | 1 =>
   value < 0 ? -1 : value > 0 ? 1 : 0;
 
-// Deliberately mirrors gradeFinal in lib/gameweek-points.ts (exact 3 / correct result 1 / miss 0)
+// Deliberately mirrors gradeFinal in lib/gameweek-points.ts (exact 3 / correct result 1 / miss 0;
+// a Star pick doubles points only — see buildPointGrid)
 // because that module's strict scoreGameweek throws on a partly-played gameweek; keep them in step if scoring changes.
 function gradePick(pick: PointGridPick, fixture: PointGridFixture): Grade | null {
   if (fixture.state === "void") return { points: 0, verdict: "void" };
@@ -121,6 +156,7 @@ function cellPick(entry: PointGridEntry, fixtureId: string): PointGridPick | nul
 }
 
 export function buildPointGrid(input: PointGridInput): PointGridView {
+  const starPick = input.starPick === true;
   const entries = input.entries.filter((entry) => entry.status === "locked_in");
   const fixtures = sortFixturesByKickoff(
     input.fixtures.map((fixture) => ({ ...fixture, id: fixture.fixtureId })),
@@ -148,21 +184,33 @@ export function buildPointGrid(input: PointGridInput): PointGridView {
 
       if (input.mode === "settled") {
         const stored = input.snapshots?.[entry.entryId]?.cells?.[fixture.fixtureId];
-        return {
+        const cell: PointGridCell = {
           pick: pickedScore,
           points: stored?.points ?? null,
           verdict: stored?.verdict ?? null,
         };
+        // The stored snapshot is the money truth; fall back to the pick's flag for rows
+        // settled without a starred marker (never for a non-Star-pick gameweek).
+        if (starPick && (stored?.starred === true || pick?.isStar === true)) cell.starred = true;
+        return cell;
       }
 
       const grade = pick ? gradePick(pick, fixture) : fixture.state === "void"
         ? { points: 0 as const, verdict: "void" as const }
         : null;
-      return {
+      const starred = starPick && pick?.isStar === true;
+      const cell: PointGridCell = {
         pick: pickedScore,
-        points: grade?.points ?? null,
+        points:
+          grade?.points == null
+            ? null
+            : starred
+              ? ((grade.points * STAR_PICK_MULTIPLIER) as PointGridPoints)
+              : grade.points,
         verdict: grade?.verdict ?? null,
       };
+      if (starred) cell.starred = true;
+      return cell;
     });
 
     return { fixture: outputFixture, cells };
@@ -200,5 +248,6 @@ export function buildPointGrid(input: PointGridInput): PointGridView {
     viewerId: input.viewerId,
     entrants,
     rows,
+    ...(starPick ? { starPick: true as const } : {}),
   };
 }

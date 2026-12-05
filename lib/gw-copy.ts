@@ -203,6 +203,9 @@ export const C3 = (stakeInr: number) => `Enter for ₹${stakeInr.toLocaleString(
 /** C4 takes the gameweek's real fixture count — it is per-gameweek, never a hardcoded 10. */
 export const C4 = (fixtureCount: number) =>
   `You’ll predict all ${fixtureCount} scorelines. You can edit until the deadline.`;
+/** C4 for a Star pick gameweek (lib/star-pick.ts). */
+export const C4Star = (fixtureCount: number) =>
+  `You’ll predict all ${fixtureCount} scorelines and star one. You can edit until the deadline.`;
 export const C5 = (potInr: number, entered: number, eligible: number) =>
   `Pot ₹${potInr.toLocaleString("en-IN")} · ${entered} entered of ${eligible}`;
 export const C5b = (potInr: number, lockedIn: number, eligible: number) =>
@@ -291,6 +294,8 @@ export const C73 = "Your session expired. Sign in again.";
 export const C74 = "This gameweek changed. Reload the page and try again.";
 export const C75 = "Your entry wasn’t found. Return to the league and enter again.";
 export const C76 = "You can’t enter this gameweek from this league.";
+export const C90 =
+  "Star one of your picks before you save — a Star pick is part of your entry from Gameweek 15.";
 export const C77 = "Check every score and try saving again.";
 export const C78 = "Your saved picks can’t be copied from this league.";
 export const C79 = "Nothing was copied to your other leagues.";
@@ -516,6 +521,58 @@ export const ENTRY_SHEET_COPY = {
       : `Tap again to save ${count} picks at 0-0`,
 } as const;
 
+/**
+ * Star pick — every user-visible string for the feature (owner sign-off, Dec 2026). The name is
+ * "Star pick"; the multiplier mark is "x2", as in the signed-off designs.
+ */
+export const STAR_PICK_COPY = {
+  name: "Star pick",
+  multiplier: "x2",
+  helperNone: "Star one match. Its points count double.",
+  helperChosen: (home: string, away: string) => `Star pick: ${home} v ${away} · points x2`,
+  requiredTitle: "No Star pick yet",
+  requiredLabel: "REQUIRED",
+  requiredHint: "Tap the star on one match to enter. You can move it until the deadline.",
+  toggleAria: (home: string, away: string, starred: boolean) =>
+    starred
+      ? `${home} v ${away} is your Star pick. Tap another match’s star to move it.`
+      : `Make ${home} v ${away} your Star pick`,
+  entryCardChosen: (home: string, away: string) =>
+    `Star pick: ${home} v ${away}. Only you can see it until the deadline.`,
+  entryCardMissing:
+    "No Star pick yet. Edit your picks and star one match — its points count double.",
+  entryCardLost: (home: string, away: string) =>
+    `${home} v ${away} was called off. Edit your picks to move your Star pick before the deadline.`,
+  gridKey: "Star pick · points count double",
+  gridStarAria: "Star pick, points doubled",
+  gridLost: "lost",
+  gridLostAria: "Star pick lost: this match was called off",
+  postponedNote: (home: string, away: string, gameweekNumber: number) =>
+    `${home} v ${away} moved out of ${gameweekName(gameweekNumber)}. Your Star pick was on it, so nothing pays double for you this week.`,
+  callStarred: "Star pick x2",
+  noticeLead: (gameweekNumber: number) => `New from ${gameweekName(gameweekNumber)}:`,
+  noticeBody: "star one pick each week and its points count double.",
+  noticeLink: "How it works ›",
+  noticeDismiss: "Dismiss the Star pick notice",
+  rules: {
+    title: "Star pick",
+    intro: "Each gameweek, star one of your picks. That match pays double.",
+    exact: "Exact score",
+    result: "Right result, wrong score",
+    miss: "Wrong result",
+    exactPoints: "6 points",
+    resultPoints: "2 points",
+    missPoints: "0 points",
+    required:
+      "No star, no entry — it’s part of your picks, like the scores. Move it as often as you like before the deadline. Nobody sees it until then.",
+    lost:
+      "If your starred match is called off or moved out of the gameweek, the star is gone for that week. Nothing pays double.",
+    starts: "Starts in Gameweek 15. Earlier gameweeks keep their scores.",
+    tiebreakExacts: "An exact on your star counts as one.",
+    tiebreakGoalError: "Your star doesn’t change this.",
+  },
+} as const;
+
 export const GW_JOIN_COPY = {
   title: "Join a league",
   subtitle: "Enter the 8-character code from your captain.",
@@ -626,7 +683,8 @@ export type GwErrorCopyId =
   | "C80"
   | "C81"
   | "C82"
-  | "C83";
+  | "C83"
+  | "C90";
 
 export type GwMappedError = {
   id: GwErrorCopyId;
@@ -670,6 +728,12 @@ const entryMessageRules: readonly ErrorRule[] = [
       /invalid JSON body|league and gameweek are required|picks must be an array|duplicate fixture in picks|two predictions for the same fixture|every prediction must be a whole number between 0 and 99/i,
     id: "C77",
     copy: C77,
+  },
+  {
+    pattern:
+      /Star pick is part of your entry|only one Star pick per gameweek|Star pick starts from Gameweek 15|Star pick must be one of your predictions|is_star must be true or false/i,
+    id: "C90",
+    copy: C90,
   },
   {
     pattern: zodMessagePattern,

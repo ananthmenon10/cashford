@@ -95,6 +95,8 @@ export type MatchDetailView = {
     entered: boolean;
     points?: number;
     verdict?: "exact" | "result" | "miss";
+    /** The viewer's Star pick is on this match (Star pick gameweeks only). */
+    starred?: true;
   }>;
   room: {
     league: LeagueRef;
@@ -108,6 +110,8 @@ export type MatchDetailView = {
       points?: number;
       offBy?: number;
       verdict?: "exact" | "result" | "miss";
+      /** Star pick on this match — only when the scoreline itself is visible. */
+      starred?: true;
     }>;
   } | null;
   whatIf?: { line: string };

@@ -9,12 +9,14 @@ import {
   C56,
   ENTRY_SHEET_COPY,
   GW_UI_COPY,
+  STAR_PICK_COPY,
   entryErrorCopy,
 } from "@/lib/gw-copy";
 import type { GameweekViewDTO, MirrorTarget } from "@/lib/gw-view";
 import { LocalTime } from "@/components/LocalTime";
 import { ScoreStepper, clampScore } from "./ScoreStepper";
 import { MirrorPrompt } from "./MirrorPrompt";
+import { StarIcon } from "./StarIcon";
 
 type Pick = { home: number; away: number; touched: boolean };
 type PickState = Record<string, Pick>;
@@ -60,6 +62,19 @@ export function EntrySheet({
     );
   }, [activeFixtures, view.viewerPicks]);
   const [picks, setPicks] = useState<PickState>(initial);
+  // Star pick (lib/star-pick.ts): one starred fixture, required to save from Gameweek 15. A saved
+  // star on a fixture that is no longer active (called off) does not count — the member re-stars.
+  const starPick = view.starPick === true;
+  const initialStar = useMemo(
+    () =>
+      starPick &&
+      view.viewerStarFixtureId &&
+      activeFixtures.some((fixture) => fixture.fixtureId === view.viewerStarFixtureId)
+        ? view.viewerStarFixtureId
+        : null,
+    [starPick, view.viewerStarFixtureId, activeFixtures],
+  );
+  const [star, setStar] = useState<string | null>(initialStar);
   const [confirmArmed, setConfirmArmed] = useState(false);
   const [pending, setPending] = useState(false);
   const [readOnly, setReadOnly] = useState(false);
@@ -74,6 +89,7 @@ export function EntrySheet({
   // never restore into another account's entry sheet (it would arrive pre-touched and bypass
   // the 0-0 confirm guard).
   const storageKey = view.contest ? `cf-gw-draft:${view.contest.id}:${viewerId}` : "";
+  const starStorageKey = storageKey && starPick ? `${storageKey}:star` : "";
 
   useEffect(() => {
     if (!storageKey) return;
@@ -110,9 +126,33 @@ export function EntrySheet({
     window.sessionStorage.setItem(storageKey, JSON.stringify(picks));
   }, [picks, saved, storageKey]);
 
+  // The unsaved star travels with the unsaved scorelines, under its own key so the scoreline
+  // draft format (and its restore guards above) is untouched.
+  useEffect(() => {
+    if (!starStorageKey) return;
+    try {
+      const cached = window.sessionStorage.getItem(starStorageKey);
+      if (cached && activeFixtures.some((fixture) => fixture.fixtureId === cached)) setStar(cached);
+    } catch {
+      // Storage unavailable: the saved star (or none) stands.
+    }
+  }, [activeFixtures, starStorageKey]);
+
+  useEffect(() => {
+    if (!starStorageKey || saved) return;
+    try {
+      if (star) window.sessionStorage.setItem(starStorageKey, star);
+      else window.sessionStorage.removeItem(starStorageKey);
+    } catch {
+      // Storage unavailable: nothing to keep.
+    }
+  }, [saved, star, starStorageKey]);
+
   if (!view.gameweek || !view.contest) return null;
   const touchedCount = activeFixtures.filter((fixture) => picks[fixture.fixtureId]?.touched).length;
   const untouchedCount = activeFixtures.length - touchedCount;
+  const starMissing = starPick && !star;
+  const starredFixture = star ? activeFixtures.find((fixture) => fixture.fixtureId === star) ?? null : null;
   const firstSave = !view.viewerEntry;
   const leagueHref = `/leagues/${view.league.slug}?gw=${view.gameweek.number}`;
   const returnPath = `/leagues/${view.league.slug}/enter?gw=${view.gameweek.number}`;
@@ -149,6 +189,7 @@ export function EntrySheet({
         predHome: picks[fixture.fixtureId].home,
         predAway: picks[fixture.fixtureId].away,
       })),
+      ...(starPick ? { starFixtureId: star } : {}),
     };
     try {
       const response = await fetch(firstSave ? "/api/gw/enter" : "/api/gw/picks", {
@@ -213,6 +254,7 @@ export function EntrySheet({
         return;
       }
       window.sessionStorage.removeItem(storageKey);
+      if (starStorageKey) window.sessionStorage.removeItem(starStorageKey);
       setSaved(true);
       if (!firstSave || mirrorTargets.length === 0) {
         router.push(`/leagues/${view.league.slug}?gw=${view.gameweek!.number}`);
@@ -226,7 +268,7 @@ export function EntrySheet({
   }
 
   function handleSaveClick() {
-    if (pending || readOnly) return;
+    if (pending || readOnly || starMissing) return;
     // The 0-0 confirm guard: while any pick is untouched, Save only arms the guard (revealing the
     // confirm bar's own button below) and never itself submits — a double-tap on this same button
     // can only arm twice, never save, because the actual submit lives on a distinct control.
@@ -238,7 +280,7 @@ export function EntrySheet({
   }
 
   function handleConfirmClick() {
-    if (pending || readOnly) return;
+    if (pending || readOnly || starMissing) return;
     setConfirmArmed(false);
     void save();
   }
@@ -277,6 +319,20 @@ export function EntrySheet({
           <span>{ENTRY_SHEET_COPY.tapHint}</span>
           <span className="font-mono tracking-wide text-cs2-ink-3">{ENTRY_SHEET_COPY.oneTapBadge}</span>
         </p>
+        {starPick ? (
+          <p
+            data-testid="star-pick-helper"
+            aria-live="polite"
+            className={`mt-2 flex items-center gap-2 text-[12px] font-semibold ${starredFixture ? "text-cs2-ink" : "text-cs2-ink-2"}`}
+          >
+            <StarIcon size={14} filled={!!starredFixture} className={starredFixture ? "text-cs2-green" : "text-cs2-ink-3"} />
+            <span>
+              {starredFixture
+                ? STAR_PICK_COPY.helperChosen(starredFixture.homeName, starredFixture.awayName)
+                : STAR_PICK_COPY.helperNone}
+            </span>
+          </p>
+        ) : null}
       </div>
       <div className="divide-y divide-cs2-line-2">
         {activeFixtures.map((fixture) => {
@@ -284,12 +340,18 @@ export function EntrySheet({
           // while client `picks` state is still keyed off the previous fixture list — fall back
           // to the untouched default rather than crash on a missing entry.
           const pick = picks[fixture.fixtureId] ?? { home: 0, away: 0, touched: false };
+          const starred = starPick && star === fixture.fixtureId;
           return (
             <div
               key={fixture.fixtureId}
               aria-invalid={invalidFixtures.has(fixture.fixtureId) || undefined}
+              data-star-pick={starred ? "true" : undefined}
               className={`px-4 py-4 ${
-                invalidFixtures.has(fixture.fixtureId) ? "bg-cs2-red-soft" : ""
+                invalidFixtures.has(fixture.fixtureId)
+                  ? "bg-cs2-red-soft"
+                  : starred
+                    ? "bg-cs2-green-soft shadow-[inset_3px_0_0_var(--color-cs2-green)]"
+                    : ""
               }`}
             >
               <div className="mb-2.5 flex items-center justify-between gap-3 text-[10px] font-semibold text-cs2-ink-3">
@@ -302,11 +364,30 @@ export function EntrySheet({
                     </>
                   ) : null}
                 </span>
-                {!pick.touched ? (
-                  <span className="rounded-cs2-sm bg-cs2-amber-soft px-2 py-0.5 font-bold uppercase tracking-wide text-cs2-amber">
-                    {ENTRY_SHEET_COPY.defaultTag}
-                  </span>
-                ) : null}
+                <span className="flex items-center gap-2">
+                  {!pick.touched ? (
+                    <span className="rounded-cs2-sm bg-cs2-amber-soft px-2 py-0.5 font-bold uppercase tracking-wide text-cs2-amber">
+                      {ENTRY_SHEET_COPY.defaultTag}
+                    </span>
+                  ) : null}
+                  {starPick ? (
+                    <button
+                      type="button"
+                      aria-pressed={starred}
+                      aria-label={STAR_PICK_COPY.toggleAria(fixture.homeName, fixture.awayName, starred)}
+                      disabled={readOnly}
+                      onClick={() => setStar(fixture.fixtureId)}
+                      className={
+                        starred
+                          ? "inline-flex h-8 items-center gap-1 rounded-cs2-sm bg-cs2-green px-2.5 font-mono text-[12px] font-bold text-white"
+                          : "inline-flex h-8 w-9 items-center justify-center rounded-cs2-sm border border-cs2-line bg-cs2-paper text-cs2-ink-3"
+                      }
+                    >
+                      <StarIcon size={15} filled={starred} />
+                      {starred ? <span>{STAR_PICK_COPY.multiplier}</span> : null}
+                    </button>
+                  ) : null}
+                </span>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div className="text-center">
@@ -368,6 +449,24 @@ export function EntrySheet({
         })}
       </div>
       <div className="border-t border-cs2-line-2 bg-cs2-canvas p-4">
+        {starMissing ? (
+          <div
+            role="status"
+            aria-live="polite"
+            data-testid="star-pick-required"
+            className="mb-3 rounded-cs2-md border border-cs2-amber-line bg-cs2-amber-soft p-3"
+          >
+            <div className="flex items-center justify-between gap-3">
+              <span className="font-mono text-[12px] font-bold text-cs2-amber">
+                {STAR_PICK_COPY.requiredTitle}
+              </span>
+              <span className="text-[10px] font-extrabold uppercase tracking-[.08em] text-cs2-amber">
+                {STAR_PICK_COPY.requiredLabel}
+              </span>
+            </div>
+            <p className="mt-1 text-[11px] text-cs2-ink-2">{STAR_PICK_COPY.requiredHint}</p>
+          </div>
+        ) : null}
         {untouchedCount > 0 ? (
           <div
             role="status"
@@ -387,7 +486,7 @@ export function EntrySheet({
               <button
                 type="button"
                 onClick={handleConfirmClick}
-                disabled={pending || readOnly}
+                disabled={pending || readOnly || starMissing}
                 className="mt-2.5 w-full rounded-cs2-md bg-cs2-green py-3 text-[14px] font-bold text-white disabled:bg-cs2-line disabled:text-cs2-ink-3"
               >
                 {ENTRY_SHEET_COPY.confirmAgain(untouchedCount)}
@@ -429,7 +528,7 @@ export function EntrySheet({
         <button
           type="button"
           onClick={handleSaveClick}
-          disabled={pending || readOnly || activeFixtures.length === 0}
+          disabled={pending || readOnly || activeFixtures.length === 0 || starMissing}
           className="w-full rounded-cs2-md bg-cs2-green py-3.5 text-[15px] font-bold text-white disabled:bg-cs2-line disabled:text-cs2-ink-3"
         >
           {saveLabel}

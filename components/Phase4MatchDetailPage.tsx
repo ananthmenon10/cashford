@@ -1,6 +1,8 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { MATCH_COPY } from "@/lib/match-copy";
+import { STAR_PICK_COPY } from "@/lib/gw-copy";
+import { StarIcon } from "@/components/gw/StarIcon";
 import type { MatchDetailView } from "@/lib/match-detail";
 import { LocalTime } from "@/components/LocalTime";
 import { LineupsBlock } from "@/components/matches/LineupsBlock";
@@ -36,7 +38,10 @@ function Calls({ view }: { view: MatchDetailView }) {
           className="mt-3 border-t border-border pt-3 first:border-0 first:pt-0"
         >
           <div className="flex justify-between gap-3">
-            <span className="font-bold">{call.league.name}</span>
+            <span className="font-bold">
+              {call.league.name}
+              {call.starred ? <StarIcon size={13} className="ml-1.5 -mt-0.5 text-cs2-green" /> : null}
+            </span>
             <span className="font-mono font-bold">
               {call.score ? `${call.score[0]}–${call.score[1]}` : "•–•"}
             </span>
@@ -46,6 +51,7 @@ function Calls({ view }: { view: MatchDetailView }) {
               ? MATCH_COPY.inWithAnte(call.anteInr)
               : MATCH_COPY.notInYetWithAnte(call.anteInr)}
             {call.points != null ? ` · ${call.points} pts` : ""}
+            {call.starred ? ` · ${STAR_PICK_COPY.callStarred}` : ""}
           </div>
         </div>
       ))}
@@ -85,7 +91,14 @@ function Room({
             key={`${entrant.name}-${index}`}
             className="flex items-center justify-between border-t border-border py-2 first:border-0"
           >
-            <span className="text-sm font-semibold">{entrant.name}</span>
+            <span className="text-sm font-semibold">
+              {entrant.name}
+              {entrant.starred ? (
+                <span data-star-pick="true" aria-label={STAR_PICK_COPY.name}>
+                  <StarIcon size={13} className="ml-1.5 -mt-0.5 text-cs2-green" />
+                </span>
+              ) : null}
+            </span>
             <span className="font-mono text-sm font-bold">
               {entrant.hidden || !entrant.score
                 ? "•–•"

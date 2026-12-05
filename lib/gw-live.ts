@@ -29,6 +29,7 @@ export function buildProvisionalInput(input: {
   entries: readonly Entry[];
   fixtures: readonly LiveFixture[];
   stakeInr: number;
+  starPick?: boolean;
 }): GwInput {
   const results: FixtureResult[] = [];
   for (const fixture of input.fixtures) {
@@ -53,9 +54,13 @@ export function buildProvisionalInput(input: {
     entries: input.entries.map((entry) => ({
       userId: entry.userId,
       picks: entry.picks.map((pick: Pick) => ({ ...pick })),
+      ...(input.starPick === true && entry.starFixtureId
+        ? { starFixtureId: entry.starFixtureId }
+        : {}),
     })),
     results,
     stakeInr: input.stakeInr,
+    ...(input.starPick === true ? { starPick: true } : {}),
   };
 }
 
@@ -81,6 +86,7 @@ export function provisionalGameweek(input: {
   entries: readonly Entry[];
   fixtures: readonly LiveFixture[];
   stakeInr: number;
+  starPick?: boolean;
 }): ProvisionalGameweek {
   const engineInput = buildProvisionalInput(input);
   const finalFixtures = engineInput.results.filter((result) => result.state === "final").length;
@@ -105,6 +111,7 @@ export function provisionalGameweek(input: {
         .map((fixture) => fixture.fixtureId),
       entries: input.entries,
       stakeInr: input.stakeInr,
+      starPick: input.starPick,
     });
     if (outcome.kind !== "settled") {
       return { state: "unavailable", finalFixtures, totalFixtures };
@@ -130,6 +137,7 @@ type LiveOutcomeInput = {
   voidFixtures: readonly (string | { fixtureId: string })[];
   entries: readonly Entry[];
   stakeInr: number;
+  starPick?: boolean;
 };
 
 export type LiveOutcome =
@@ -160,6 +168,7 @@ export function buildLiveOutcome(input: LiveOutcomeInput): LiveOutcome {
       })),
     ],
     stakeInr: input.stakeInr,
+    starPick: input.starPick,
   });
   if (engineInput.results.length === 0) {
     return { kind: "unavailable", scores: [] };

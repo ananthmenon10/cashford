@@ -22,7 +22,8 @@ import { ordinal } from "./view-format";
 import { MATCH_COPY } from "./match-copy";
 import { homeCompetitionScopes } from "./gw-home";
 import { compareFixtureKickoff } from "./fixture-order";
-import { buildPointGrid } from "./point-grid";
+import { buildPointGrid, pointGridSnapshotFromResult } from "./point-grid";
+import { starFixtureIdFromRows, starPickApplies } from "./star-pick";
 
 type Client = Awaited<ReturnType<typeof import("./supabase/server").createClient>>;
 
@@ -38,19 +39,7 @@ function gridName(entry: any): string {
 }
 
 function gridSnapshot(result: any) {
-  const cells: Record<string, { points: 0 | 1 | 3 | null; verdict: "exact" | "result" | "miss" | "void" | null }> = {};
-  for (const row of Array.isArray(result?.per_fixture) ? result.per_fixture : []) {
-    if (!row?.fixtureId) continue;
-    const points = row.pts === 0 || row.pts === 1 || row.pts === 3 ? row.pts : null;
-    const verdict = row.verdict === "exact" || row.verdict === "result" || row.verdict === "miss" || row.verdict === "void"
-      ? row.verdict
-      : null;
-    cells[row.fixtureId] = { points, verdict };
-  }
-  return {
-    totalPoints: typeof result?.points === "number" ? result.points : result?.points == null ? null : Number(result.points),
-    cells,
-  };
+  return pointGridSnapshotFromResult(result);
 }
 
 type ScopeCandidate = {
@@ -58,6 +47,7 @@ type ScopeCandidate = {
   competitionSlug: string;
   competitionName: string;
   competitionStatus: string;
+  competitionSeason?: string | null;
 };
 
 export type MatchesTabLoadFlags = {
@@ -111,7 +101,7 @@ async function resolveViewerCompetitionScopes(
   const { data: leagueCompetitions, error } = await session
     .from("league_competitions")
     .select(
-      "league_id, competition_id, status, joined_at, competitions(id, slug, name, status, format)",
+      "league_id, competition_id, status, joined_at, competitions(id, slug, name, status, format, season)",
     )
     .neq("status", "archived")
     .order("joined_at", { ascending: true });
@@ -154,6 +144,7 @@ async function resolveViewerCompetitionScopes(
         competitionSlug: competition.slug,
         competitionName: competition.name,
         competitionStatus: competition.status,
+        competitionSeason: competition.season ?? null,
       });
     }
   }
@@ -430,7 +421,7 @@ export async function loadMatchesTabInternal(
   const { data: picks, error: picksError } = entryIds.length
     ? await session
         .from("gameweek_picks")
-        .select("entry_id, fixture_id, pred_home, pred_away")
+        .select("entry_id, fixture_id, pred_home, pred_away, is_star")
         .in("entry_id", entryIds)
     : { data: [] };
   if (flags.strictReadErrors && picksError) {
@@ -464,6 +455,12 @@ export async function loadMatchesTabInternal(
     gameweeks.map((gameweek: any) => [gameweek.id, gameweek.number]),
   );
   const focusMemberships = membershipByGw.get(focusRef.id) ?? [];
+  // Star pick for the focus gameweek. Picks are read on the session client, so another member's
+  // star (like their scoreline) is only visible after the deadline.
+  const starPick = starPickApplies({
+    season: activeScope.competitionSeason,
+    gameweekNumber: focusRef.number,
+  });
   const liveByContest = new Map<string, ReturnType<typeof liveMoney>>();
   for (const contest of focusContests) {
     if (!["CL3", "CL4", "CL6", "CL8"].includes(contest.cl)) continue;
@@ -473,6 +470,7 @@ export async function loadMatchesTabInternal(
         entry.status === "locked_in",
     );
     const liveInput = buildLiveInput({
+      starPick,
       entries: lockedEntries.map((entry: any) => ({
         userId: entry.user_id,
         picks: (picksByEntry.get(entry.id) ?? []).map((pick: any) => ({
@@ -480,6 +478,7 @@ export async function loadMatchesTabInternal(
           predHome: pick.pred_home,
           predAway: pick.pred_away,
         })),
+        ...(starPick ? { starFixtureId: starFixtureIdFromRows(picksByEntry.get(entry.id)) } : {}),
       })),
       fixtures: focusMemberships.map((membership: any) => {
         const fixture = membership.fixtures;
@@ -547,6 +546,7 @@ export async function loadMatchesTabInternal(
         leagueName: league.name,
         gameweekNumber: focusRef.number,
         viewerId: userId,
+        starPick,
         mode: ["CL5", "CL6", "CL7", "CL8"].includes(contest.cl) ? "settled" : "live",
         entries: contestEntries.map((entry: any) => ({
           entryId: entry.id,
@@ -557,6 +557,7 @@ export async function loadMatchesTabInternal(
             fixtureId: pick.fixture_id,
             predHome: pick.pred_home,
             predAway: pick.pred_away,
+            ...(starPick && pick.is_star === true ? { isStar: true } : {}),
           })),
         })),
         fixtures: focusMemberships.map((membership: any) => {
@@ -622,7 +623,8 @@ export async function loadMatchesTabInternal(
           : calls.every(
                 (row) =>
                   row.pred_home === calls[0].pred_home &&
-                  row.pred_away === calls[0].pred_away,
+                  row.pred_away === calls[0].pred_away &&
+                  (!starPick || (row.is_star === true) === (calls[0].is_star === true)),
               )
             ? {
                 kind: "same",
@@ -649,6 +651,7 @@ export async function loadMatchesTabInternal(
                       entryResultByEntry,
                     ),
                 ),
+                ...(starPick && calls[0].is_star === true ? { starred: true as const } : {}),
               }
             : {
                 kind: "varies",
@@ -675,6 +678,7 @@ export async function loadMatchesTabInternal(
                           entryResultByEntry,
                         ),
                       ...(callVerdict ? { verdict: callVerdict } : {}),
+                      ...(starPick && row.is_star === true ? { starred: true as const } : {}),
                     }];
                   })
                   .sort((a, b) => b.points - a.points),
