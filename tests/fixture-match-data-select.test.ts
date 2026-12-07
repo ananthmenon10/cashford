@@ -17,11 +17,7 @@ const TABLE = "fixture_match_data";
 
 // Known uses, as "<file>:<line>". Each entry needs a reason. Remove an entry once the code names
 // its columns; the test fails if an entry no longer matches anything, so the list cannot go stale.
-const ALLOWLIST: Record<string, string> = {
-  // Page-load read on the match detail page (one row per view, not a poller). Left as is until
-  // the owner decides whether to name the columns here.
-  "lib/match-detail-load.ts:238": "page-load read awaiting the owner's decision",
-};
+const ALLOWLIST: Record<string, string> = {};
 
 function literalString(node: ts.Node): string | null {
   if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) return node.text;
