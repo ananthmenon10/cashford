@@ -235,7 +235,12 @@ export async function loadMatchDetail(
     { data: liveCompetitionFixtures },
   ] = await Promise.all([
     admin.from("fixture_insights").select("*").eq("fixture_id", fixtureId),
-    admin.from("fixture_match_data").select("*").eq("fixture_id", fixtureId),
+    admin
+      .from("fixture_match_data")
+      .select(
+        "result_fingerprint,scorers,scorers_ok,scorers_fetched_at,key_events,key_events_ok,key_events_fetched_at,team_stats,team_stats_ok,team_stats_fetched_at,player_stats,player_stats_ok,player_stats_fetched_at,commentary,commentary_ok,commentary_fetched_at,lineups,lineups_ok,lineups_fetched_at",
+      )
+      .eq("fixture_id", fixtureId),
     admin
       .from("fixture_provider_data")
       .select("*")
