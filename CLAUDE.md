@@ -11,7 +11,7 @@ the app tracks net dues per league.
 - **Push to `main` → Vercel auto-deploys prod.** Branch for safe iteration.
 - **Staging:** `vercel deploy --yes` → `vercel alias set <deployment-url> cashford-staging.vercel.app`.
 - **Version stamp:** run `node scripts/stamp-version.mjs` before a prod release, commit, then push.
-- **Commits:** conventional, HEREDOC; **no `Co-Authored-By` footer** (repo convention).
+- **Commits:** conventional.
 - Only commit/push when asked. **Never `git add .`**: the tree holds untracked ops files
   (for example `scripts/verify-all.sh`, `scripts/set-test-passwords.mjs`, `scripts/demo-seed/`).
   Stage files by name.
