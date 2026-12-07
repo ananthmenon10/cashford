@@ -38,8 +38,7 @@ the app tracks net dues per league.
 `CASHFORD_TEST_PASSWORD`.
 
 ## Verify before "done"
-`npm run verify` (typecheck, vitest, phase 4 safety; offline), then `npm run build`. Four phase 7
-tests read `docs/design/throwaway/match-blocks-sample-data.json`, which is untracked. Authed screens
+`npm run verify` (typecheck, vitest, phase 4 safety; offline), then `npm run build`. Authed screens
 need a real login: QC on staging via the user's logged-in Chrome (`claude-in-chrome`); a browser
 without his login can't reach those screens.
 
