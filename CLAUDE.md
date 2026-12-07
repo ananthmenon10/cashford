@@ -27,10 +27,16 @@ the app tracks net dues per league.
   curl -s -X POST "https://api.supabase.com/v1/projects/$REF/database/query" \
     -H "Authorization: Bearer $PAT" -H "Content-Type: application/json" --data @"$SCRATCH/b.json"
   ```
+  The same endpoint runs read queries for inspection (`{"query":"select …"}`).
 - **One shared DB** (no staging DB): additive migrations are safe; destructive ones are not.
 - **Don't touch settlement or scoring without strong tests.**
 - Reads of `fixture_match_data` must name their columns (`select("*")` there caused the Sept 2026
   egress overage). `tests/fixture-match-data-select.test.ts` checks this.
+
+## Cron
+`app/api/cron/tick/route.ts`, driven by Supabase pg_cron every minute (no Vercel cron config). To run
+every step by hand: send the header `x-tick-manual: 1` on a Bearer-authorized call (keeps the secret
+out of URLs), or use `?secret=` for an ops curl.
 
 ## Env vars (`.env.local`, gitignored — names only, never echo values)
 `NEXT_PUBLIC_SUPABASE_URL` · `NEXT_PUBLIC_SUPABASE_ANON_KEY` · `SUPABASE_SERVICE_ROLE_KEY` ·
@@ -44,7 +50,8 @@ without his login can't reach those screens.
 
 ## Leagues & QC safety
 - **Real leagues — never write-test (no test picks):** **Solid Yenne Boys**, **KK Bois**, **PES Bois**.
-- **Test League** is safe for writes. Members: `test{a,b,c,d}@cashford.internal`, `ananth@cashford.internal`.
+- **Test League** is safe for writes, but uses placeholder teams (Gamma/Delta) with no ESPN ids, so
+  it shows no real odds or insights. Members: `test{a,b,c,d}@cashford.internal`, `ananth@cashford.internal`.
 - **Viewing** any league's screens is read-only-safe (the match page's insights cold-fill writes
   only to the `fixture_insights` cache, never a user pick).
 
