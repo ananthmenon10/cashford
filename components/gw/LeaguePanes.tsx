@@ -27,6 +27,7 @@ import { PendingPaymentCard } from "@/components/dues/PendingPaymentCard";
 import { SettlePlan } from "@/components/dues/SettlePlan";
 import { CompetitionTable } from "@/components/matches/CompetitionTable";
 import { PointGrid } from "@/components/matches/PointGrid";
+import { RootForCard } from "./RootForCard";
 import type { PointGridView } from "@/lib/point-grid";
 
 type LeagueGameweekView = GameweekViewDTO & { pointGrid?: PointGridView };
@@ -104,6 +105,7 @@ export function LeagueGameweekPane({ view }: { view: LeagueGameweekView }) {
       {view.lifecycle !== "CL9" && view.render.showStandings ? (
         <Standings rows={view.standings} showMoney={view.render.showMoney} />
       ) : null}
+      {view.rootFor && view.lifecycle !== "CL9" ? <RootForCard view={view.rootFor} /> : null}
       {view.lifecycle !== "CL1" && view.lifecycle !== "CL9" ? (
         <section id={`league-gw-${view.gameweek.number}-matches`} className="mt-5">
           <div className="mb-2 flex items-end justify-between gap-3">
@@ -111,7 +113,7 @@ export function LeagueGameweekPane({ view }: { view: LeagueGameweekView }) {
             <span className="text-[10px] font-bold uppercase tracking-[.08em] text-cs2-ink-3">{LEAGUE_SCREEN_COPY.fixtures(view.fixtures.length)}</span>
           </div>
           <div className="rounded-cs2-md border border-cs2-line bg-cs2-paper px-4">
-            {view.pointGrid ? <PointGrid grid={view.pointGrid} /> : view.fixtures.map((fixture) => (
+            {view.pointGrid ? <PointGrid grid={view.pointGrid} rootFor={view.rootFor} /> : view.fixtures.map((fixture) => (
               <FixtureRow key={fixture.fixtureId} fixture={fixture} picks={view.revealedPicks} />
             ))}
           </div>

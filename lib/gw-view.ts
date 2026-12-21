@@ -27,6 +27,8 @@ import {
 } from "./gw-resolve-app";
 import { compareFixtureKickoff } from "./fixture-order";
 import { buildPointGrid, pointGridSnapshotFromResult } from "./point-grid";
+import { buildRootForView, ROOT_FOR_LIFECYCLES, type RootForView } from "./root-for-view";
+import { teamBadgeUrl } from "./team-badges";
 import { MATCH_COPY } from "./match-copy";
 import { starFixtureIdFromRows, starPickApplies } from "./star-pick";
 
@@ -119,6 +121,9 @@ export type GameweekViewFixture = {
   awayName: string;
   homeShort: string;
   awayShort: string;
+  /** Small club badge (FPL for Premier League clubs, else the stored crest), or null. */
+  homeBadge?: string | null;
+  awayBadge?: string | null;
 };
 
 export type HomeGameweekFact = {
@@ -186,6 +191,8 @@ export type GameweekViewDTO = {
   fixtures: GameweekViewFixture[];
   /** Present for locked, live, settling, settled, and void gameweek paths; open and corrupt paths keep their existing treatment. */
   pointGrid?: import("./point-grid").PointGridView;
+  /** Root for card + win chances: locked/live gameweeks with two or more locked entries. */
+  rootFor?: RootForView;
   viewerEntry: {
     id: string;
     status: "entered" | "needs_update" | "locked_in" | "invalid";
@@ -738,7 +745,7 @@ export async function loadGameweekView(
     supabase
       .from("gameweek_fixtures")
       .select(
-        "id, fixture_id, state, is_current, void_reason, fixtures!gameweek_fixtures_fixture_id_competition_id_fkey(id, external_id, kickoff_at, status, minute, ft_home, ft_away, home_label, away_label, home_team:teams!fixtures_home_team_id_fkey(id, name, short_name), away_team:teams!fixtures_away_team_id_fkey(id, name, short_name))",
+        "id, fixture_id, state, is_current, void_reason, fixtures!gameweek_fixtures_fixture_id_competition_id_fkey(id, external_id, kickoff_at, status, minute, ft_home, ft_away, home_label, away_label, home_team:teams!fixtures_home_team_id_fkey(id, name, short_name, flag_url), away_team:teams!fixtures_away_team_id_fkey(id, name, short_name, flag_url))",
       )
       .eq("gameweek_id", gameweek.id)
       .order("added_at", { ascending: true }),
@@ -825,6 +832,8 @@ export async function loadGameweekView(
         awayName: away?.name ?? fixture.away_label ?? "Away",
         homeShort: home?.short_name ?? home?.name ?? fixture.home_label ?? "Home",
         awayShort: away?.short_name ?? away?.name ?? fixture.away_label ?? "Away",
+        homeBadge: teamBadgeUrl(home?.name, home?.flag_url),
+        awayBadge: teamBadgeUrl(away?.name, away?.flag_url),
       };
     },
   );
@@ -1008,12 +1017,55 @@ export async function loadGameweekView(
           awayScore: fixture.awayScore,
           state: fixture.state,
           matchHref: `/m/${fixture.fixtureId}`,
+          homeBadge: fixture.homeBadge ?? null,
+          awayBadge: fixture.awayBadge ?? null,
         })),
         snapshots: Object.fromEntries(
           (snapshotQuery.data ?? []).map((row: any) => [row.entry_id, gridSnapshot(row)]),
         ),
       })
     : undefined;
+
+  let rootFor: RootForView | null = null;
+  if (pointGrid && ROOT_FOR_LIFECYCLES.has(lifecycle)) {
+    const lockedEntries = entries.filter((entry) => entry.status === "locked_in");
+    if (lockedEntries.length >= 2) {
+      const insightsQuery = await supabase
+        .from("fixture_insights")
+        .select("fixture_id, lambda_home, lambda_away")
+        .in("fixture_id", fixtures.map((fixture) => fixture.fixtureId));
+      // Odds are a nicety: without them the simulation uses a league-average scoring rate.
+      const lambdas = new Map<string, [number | null, number | null]>();
+      for (const row of (insightsQuery.error ? [] : insightsQuery.data ?? []) as any[]) {
+        const toNum = (v: unknown) => (v == null || Number.isNaN(Number(v)) ? null : Number(v));
+        lambdas.set(row.fixture_id, [toNum(row.lambda_home), toNum(row.lambda_away)]);
+      }
+      rootFor = buildRootForView({
+        viewerId: userId,
+        starPick,
+        fixtures: fixtures.map((fixture) => ({
+          fixtureId: fixture.fixtureId,
+          state: fixture.state,
+          homeName: fixture.homeName,
+          awayName: fixture.awayName,
+          homeBadge: fixture.homeBadge ?? null,
+          awayBadge: fixture.awayBadge ?? null,
+          kickoffAt: fixture.kickoffAt,
+          status: fixture.status,
+          minute: fixture.minute,
+          homeScore: fixture.homeScore,
+          awayScore: fixture.awayScore,
+          lambdaHome: lambdas.get(fixture.fixtureId)?.[0] ?? null,
+          lambdaAway: lambdas.get(fixture.fixtureId)?.[1] ?? null,
+        })),
+        entrants: lockedEntries.map((entry) => ({
+          userId: entry.user_id,
+          name: gridName(entry, names),
+          picks: gridPicksByEntry.get(entry.id) ?? [],
+        })),
+      });
+    }
+  }
 
   let standings: GameweekStanding[] = [];
   if (lifecycle === "CL6" || lifecycle === "CL8" || lifecycle === "CL3" || lifecycle === "CL4") {
@@ -1132,6 +1184,7 @@ export async function loadGameweekView(
     render,
     fixtures,
     ...(pointGrid ? { pointGrid } : {}),
+    ...(rootFor ? { rootFor } : {}),
     viewerEntry,
     viewerPicks: (viewerPicksQuery.data ?? []).map((pick: any) => ({
       fixtureId: pick.fixture_id,

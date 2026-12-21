@@ -25,6 +25,8 @@ export type PointGridFixture = {
   awayScore: number | null;
   state: "active" | "void";
   matchHref: string;
+  homeBadge?: string | null;
+  awayBadge?: string | null;
 };
 
 export type PointGridEntrant = {
@@ -174,6 +176,8 @@ export function buildPointGrid(input: PointGridInput): PointGridView {
       awayScore: fixture.awayScore,
       state: fixture.state,
       matchHref: fixture.matchHref,
+      ...(fixture.homeBadge ? { homeBadge: fixture.homeBadge } : {}),
+      ...(fixture.awayBadge ? { awayBadge: fixture.awayBadge } : {}),
     };
 
     const cells = entries.map((entry) => {
