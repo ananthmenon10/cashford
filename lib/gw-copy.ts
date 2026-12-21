@@ -915,3 +915,53 @@ export function relativeDeadline(milliseconds: number): string {
   if (hours < 24) return `${hours} hr left`;
   return `${Math.ceil(hours / 24)} days left`;
 }
+
+// Root for card and win probability (league gameweek page, locked and live gameweeks).
+const rfScore = (score: [number, number]) => `${score[0]}–${score[1]}`;
+const rfGoals = (count: number, team: string) =>
+  count === 1 ? `one ${team} goal` : `${count} ${team} goals`;
+
+export const ROOT_FOR_COPY = {
+  title: "Root for",
+  winProbability: "Current win probability",
+  explainer:
+    "Your chance to win this week’s pot, from everyone’s picks and the pre-match odds. Each match below shows how far it moves if it ends on your score.",
+  you: "You",
+  now: "Now",
+  fullTime: "FT",
+  score: rfScore,
+  pct: (chance: number) =>
+    chance > 0 && chance < 0.005 ? "<1%" : chance < 1 && chance > 0.995 ? ">99%" : `${Math.round(chance * 100)}%`,
+  ifEnds: (score: [number, number]) => `If it ends ${rfScore(score)}, your chance to win`,
+  ifResult: (pick: [number, number], home: string, away: string) =>
+    pick[0] > pick[1]
+      ? `If ${home} win, your chance to win`
+      : pick[0] < pick[1]
+        ? `If ${away} win, your chance to win`
+        : "If it ends level, your chance to win",
+  fixture: (home: string, away: string) => `${home} v ${away}`,
+  rivals: (items: { name: string; score: [number, number]; starred: boolean }[]) =>
+    items.map((item) => `${item.name} ${rfScore(item.score)}${item.starred ? " ★" : ""}`).join(" · "),
+  onScore: "On your score. Hold on",
+  needs: (home: string, away: string, homeGoals: number, awayGoals: number) =>
+    homeGoals > 0 && awayGoals > 0
+      ? `Needs ${rfGoals(homeGoals, home)} and ${rfGoals(awayGoals, away)}`
+      : homeGoals > 0
+        ? `Needs ${rfGoals(homeGoals, home)}`
+        : `Needs ${rfGoals(awayGoals, away)}`,
+  exactGone: (pick: [number, number]) => `${rfScore(pick)} is gone. The result still helps`,
+  resultGone: (pick: [number, number]) => `${rfScore(pick)} is gone`,
+  landed: "Landed",
+  landedLine: "Your score landed",
+  dreadLabel: "Dread:",
+  dread: (home: string, away: string, score: [number, number], names: string[], starred: boolean) =>
+    `${home} v ${away} ${rfScore(score)} (${names.join(" and ")}${starred ? " ★" : ""})`,
+  gridHeader: "Points and win probability",
+  winShort: (chance: string) => `${chance} win`,
+  bigSwing: "Big swing match",
+  levelAll: (score: [number, number]) => `All on ${rfScore(score)}`,
+  levelNoGain: "no one gains here",
+  legendBigSwing: "Green outline: a big swing match for you",
+  badgeAlt: (team: string) => `${team} badge`,
+  winBarAria: (name: string, chance: string) => `${name}: ${chance} chance to win the pot`,
+} as const;

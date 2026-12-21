@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { LocalTime } from "@/components/LocalTime";
 import { MATCH_COPY } from "@/lib/match-copy";
-import { STAR_PICK_COPY } from "@/lib/gw-copy";
+import { ROOT_FOR_COPY, STAR_PICK_COPY } from "@/lib/gw-copy";
+import { TeamBadge } from "@/components/gw/TeamBadge";
 import { StarIcon } from "@/components/gw/StarIcon";
 import type { PointGridCell, PointGridView } from "@/lib/point-grid";
 
@@ -40,7 +41,13 @@ function fixtureTime({
   return null;
 }
 
-export function PointGrid({ grid }: { grid: PointGridView }) {
+export type PointGridRootFor = {
+  winChance: Record<string, number>;
+  bigSwingFixtureIds: string[];
+  levelFixtureIds: string[];
+};
+
+export function PointGrid({ grid, rootFor }: { grid: PointGridView; rootFor?: PointGridRootFor }) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [expandedEntrant, setExpandedEntrant] = useState<string | null>(null);
   const scrollable = grid.entrants.length >= 5;
@@ -79,13 +86,13 @@ export function PointGrid({ grid }: { grid: PointGridView }) {
   }
 
   return (
-    <section data-testid="point-grid" aria-label={MATCH_COPY.pointGridLabel} className="relative overflow-hidden rounded-cs2-lg border border-cs2-line bg-cs2-paper">
+    <section data-testid="point-grid" aria-label={MATCH_COPY.pointGridLabel} className="relative overflow-clip rounded-cs2-lg border border-cs2-line bg-cs2-paper">
       <div
         ref={scrollRef}
         data-testid="point-grid-scroll"
         data-scrollable={scrollable ? "true" : "false"}
         onScroll={updateEdgeCue}
-        className={scrollable ? "overflow-x-auto" : "overflow-x-hidden"}
+        className={scrollable ? "overflow-x-auto" : "overflow-x-clip"}
       >
         <div
           className={`grid ${scrollable ? "min-w-[34rem]" : "w-full"}`}
@@ -93,13 +100,18 @@ export function PointGrid({ grid }: { grid: PointGridView }) {
         >
           <div
             data-testid="point-grid-fixture-header"
-            className="sticky left-0 z-20 border-b border-cs2-line bg-cs2-paper px-3 py-3 text-[10px] font-extrabold uppercase tracking-[.08em] text-cs2-ink-3"
+            className="sticky left-0 top-0 z-30 flex flex-col justify-between gap-1 border-b border-cs2-line bg-cs2-paper px-3 py-3 text-[10px] font-extrabold uppercase tracking-[.08em] text-cs2-ink-3"
           >
-            {MATCH_COPY.pointGridLabel}
+            <span>{MATCH_COPY.pointGridLabel}</span>
+            {rootFor ? (
+              <span className="text-[10px] font-semibold normal-case tracking-normal text-cs2-ink-3">{ROOT_FOR_COPY.gridHeader}</span>
+            ) : null}
           </div>
           {grid.entrants.map((entrant, index) => {
             const expanded = expandedEntrant === entrant.entryId;
             const isViewer = index === viewerIndex && scrollable;
+            const win = rootFor?.winChance[entrant.userId];
+            const tinted = rootFor != null && entrant.isViewer;
             return (
               <button
                 key={entrant.entryId}
@@ -107,7 +119,7 @@ export function PointGrid({ grid }: { grid: PointGridView }) {
                 data-testid={isViewer ? "point-grid-viewer-header" : undefined}
                 aria-label={expanded ? MATCH_COPY.pointGridHideName(entrant.name) : MATCH_COPY.pointGridShowName(entrant.name)}
                 onClick={() => setExpandedEntrant(expanded ? null : entrant.entryId)}
-                className={`min-w-0 border-b border-l border-cs2-line bg-cs2-paper px-2 py-2 text-center ${isViewer ? "sticky right-0 z-20" : ""}`}
+                className={`sticky top-0 min-w-0 border-b border-l border-cs2-line px-2 py-2 text-center ${tinted ? "bg-cs2-green-soft" : "bg-cs2-paper"} ${isViewer ? "right-0 z-30" : "z-20"}`}
               >
                 <span className={expanded
                   ? "block whitespace-normal break-words font-sans text-[10px] font-extrabold leading-tight text-cs2-ink"
@@ -115,9 +127,28 @@ export function PointGrid({ grid }: { grid: PointGridView }) {
                 >
                   {expanded ? entrant.name : entrant.initials}
                 </span>
-                <span className="mt-0.5 block font-mono text-[10px] font-bold tabular text-cs2-ink-3">
-                  {entrant.totalPoints == null ? "—" : MATCH_COPY.pointGridPoints(entrant.totalPoints)}
+                <span className={rootFor
+                  ? "mt-0.5 block font-mono text-[13px] font-extrabold tabular text-cs2-ink"
+                  : "mt-0.5 block font-mono text-[10px] font-bold tabular text-cs2-ink-3"}
+                >
+                  {entrant.totalPoints == null
+                    ? rootFor ? MATCH_COPY.pointGridPoints(0) : "—"
+                    : MATCH_COPY.pointGridPoints(entrant.totalPoints)}
                 </span>
+                {win != null ? (
+                  <span
+                    data-testid="point-grid-win"
+                    aria-label={ROOT_FOR_COPY.winBarAria(entrant.name, ROOT_FOR_COPY.pct(win))}
+                    className="block"
+                  >
+                    <span className={`block whitespace-nowrap font-mono text-[10px] font-extrabold tabular ${tinted ? "text-cs2-green" : "text-cs2-ink-2"}`}>
+                      {ROOT_FOR_COPY.winShort(ROOT_FOR_COPY.pct(win))}
+                    </span>
+                    <span className="mx-1.5 mt-1 block h-1 overflow-hidden rounded-full bg-cs2-line">
+                      <span className={`block h-full ${tinted ? "bg-cs2-green" : "bg-cs2-ink-3"}`} style={{ width: `${Math.round(win * 100)}%` }} />
+                    </span>
+                  </span>
+                ) : null}
               </button>
             );
           })}
@@ -127,6 +158,8 @@ export function PointGrid({ grid }: { grid: PointGridView }) {
               row={row}
               viewerIndex={viewerIndex}
               scrollable={scrollable}
+              bigSwing={rootFor?.bigSwingFixtureIds.includes(row.fixture.fixtureId) ?? false}
+              level={!scrollable && (rootFor?.levelFixtureIds.includes(row.fixture.fixtureId) ?? false)}
             />
           ))}
         </div>
@@ -135,6 +168,9 @@ export function PointGrid({ grid }: { grid: PointGridView }) {
         <div data-testid="point-grid-edge-cue" aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-[4.75rem] z-30 w-2 border-l border-cs2-green-line bg-cs2-paper" />
       ) : null}
       {scrollable ? <p className="border-t border-cs2-line px-3 py-2 text-[10px] font-semibold text-cs2-ink-3">{MATCH_COPY.pointGridScrollMore}</p> : null}
+      {rootFor && rootFor.bigSwingFixtureIds.length ? (
+        <p className="border-t border-cs2-line px-3 py-2 text-[10px] font-semibold text-cs2-ink-3">{ROOT_FOR_COPY.legendBigSwing}</p>
+      ) : null}
       {grid.starPick ? (
         <p data-testid="point-grid-star-key" className="flex items-center gap-1.5 border-t border-cs2-line px-3 py-2 text-[10px] font-semibold text-cs2-ink-3">
           <StarIcon size={11} className="text-cs2-ink-2" />
@@ -149,10 +185,14 @@ function GridRow({
   row,
   viewerIndex,
   scrollable,
+  bigSwing = false,
+  level = false,
 }: {
   row: PointGridView["rows"][number];
   viewerIndex: number;
   scrollable: boolean;
+  bigSwing?: boolean;
+  level?: boolean;
 }) {
   const score = (row.fixture.status === "live" || row.fixture.status === "finished") &&
       row.fixture.homeScore != null && row.fixture.awayScore != null
@@ -163,16 +203,39 @@ function GridRow({
       <div className="sticky left-0 z-10 border-t border-cs2-line bg-cs2-paper px-3 py-3">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <p className="truncate text-[12px] font-bold text-cs2-ink">{row.fixture.homeName}</p>
-            <p className="truncate text-[12px] font-bold text-cs2-ink">{row.fixture.awayName}</p>
+            <p className="flex items-center gap-1.5 text-[12px] font-bold text-cs2-ink">
+              {row.fixture.homeBadge ? <TeamBadge name={row.fixture.homeName} src={row.fixture.homeBadge} size={18} /> : null}
+              <span className="truncate">{row.fixture.homeName}</span>
+            </p>
+            <p className="mt-0.5 flex items-center gap-1.5 text-[12px] font-bold text-cs2-ink">
+              {row.fixture.awayBadge ? <TeamBadge name={row.fixture.awayName} src={row.fixture.awayBadge} size={18} /> : null}
+              <span className="truncate">{row.fixture.awayName}</span>
+            </p>
           </div>
           <span className="shrink-0 font-mono text-[13px] font-extrabold tabular text-cs2-ink">{score}</span>
         </div>
         <div className="mt-1 text-[10px] font-semibold text-cs2-ink-3">
           {fixtureTime(row.fixture)}
         </div>
+        {bigSwing ? (
+          <span data-testid="point-grid-big-swing" className="mt-1.5 inline-block rounded-[6px] bg-cs2-green-soft px-1.5 py-0.5 text-[10px] font-extrabold text-cs2-green">
+            {"⚡ "}{ROOT_FOR_COPY.bigSwing}
+          </span>
+        ) : null}
       </div>
-      {row.cells.map((cell, index) => {
+      {level && row.cells[0]?.pick ? (
+        <div
+          data-testid="point-grid-level"
+          className={`flex min-h-[5.25rem] flex-col items-center justify-center border-l border-t border-cs2-line px-2 text-center ${row.cells[0].verdict ? verdictBackgroundClass[row.cells[0].verdict] : "bg-cs2-canvas"} ${row.cells[0].verdict ? verdictClass[row.cells[0].verdict] : "text-cs2-ink-2"}`}
+          style={{ gridColumn: `span ${row.cells.length}` }}
+        >
+          <span className="text-[12px] font-bold">{ROOT_FOR_COPY.levelAll(row.cells[0].pick)}</span>
+          <span className="text-[11px] font-semibold">
+            {row.cells[0].points ? `+${row.cells[0].points} · ` : ""}{ROOT_FOR_COPY.levelNoGain}
+          </span>
+        </div>
+      ) : null}
+      {level && row.cells[0]?.pick ? null : row.cells.map((cell, index) => {
         const isViewer = scrollable && index === viewerIndex;
         const tone = cell.verdict ? verdictClass[cell.verdict] : "border-cs2-line text-cs2-ink-2";
         const background = cell.verdict
@@ -183,9 +246,12 @@ function GridRow({
         const lost = cell.starred === true && cell.verdict === "void";
         // Star pick cell: a ring in the verdict colour, a corner star and an "x2" tag. Colour is
         // never the only signal — the ring, glyph and tag carry it, and the aria-label names it.
-        const starClass = cell.starred
-          ? ` relative ring-[1.5px] ring-inset ${lost ? "ring-cs2-ink-3" : "ring-current"}`
-          : "";
+        const swingOutline = bigSwing && index === viewerIndex;
+        const starClass = swingOutline
+          ? " relative ring-2 ring-inset ring-cs2-green"
+          : cell.starred
+            ? ` relative ring-[1.5px] ring-inset ${lost ? "ring-cs2-ink-3" : "ring-current"}`
+            : "";
         return (
           <div
             key={`${row.fixture.fixtureId}-${index}`}
